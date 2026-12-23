@@ -48,6 +48,12 @@ import {
   validateMobile,
   validateName,
 } from '../../utils/validation';
+import {
+  OWNER_WHATSAPP_DISPLAY,
+  OWNER_WHATSAPP_NUMBER,
+  buildOwnerBookingMessage,
+  openWhatsApp,
+} from '../../utils/whatsapp';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<CustomerTabParamList, 'Book'>,
@@ -296,6 +302,42 @@ export const BookingFlowScreen: React.FC<Props> = ({ navigation, route }) => {
             </View>
           </View>
 
+          <Pressable
+            onPress={() =>
+              openWhatsApp(
+                OWNER_WHATSAPP_NUMBER,
+                buildOwnerBookingMessage(confirmedBooking)
+              )
+            }
+            style={{
+              width: '100%',
+              marginTop: 22,
+              backgroundColor: '#1E9E52',
+              borderRadius: RADIUS.md,
+              paddingVertical: 15,
+              paddingHorizontal: 18,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 9,
+            }}
+          >
+            <Ionicons name="logo-whatsapp" size={21} color="#FFFFFF" />
+            <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '800' }}>
+              Send Order on WhatsApp
+            </Text>
+          </Pressable>
+          <Text
+            style={{
+              color: COLORS.textMuted,
+              fontSize: 11.5,
+              textAlign: 'center',
+              marginTop: 6,
+            }}
+          >
+            Sends your full booking details directly to {OWNER_WHATSAPP_DISPLAY}
+          </Text>
+
           <GoldButton
             title="Track Booking Status"
             onPress={() => {
@@ -303,7 +345,7 @@ export const BookingFlowScreen: React.FC<Props> = ({ navigation, route }) => {
               resetWizard();
               navigation.navigate('BookingDetail', { bookingId: id });
             }}
-            style={{ width: '100%', marginTop: 22 }}
+            style={{ width: '100%', marginTop: 14 }}
           />
           <GoldButton
             title="Book Another Wash"

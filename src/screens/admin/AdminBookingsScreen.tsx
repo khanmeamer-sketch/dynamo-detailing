@@ -23,6 +23,10 @@ import {
   getNotificationPermission,
   requestOrderAlertPermission,
 } from '../../utils/orderAlerts';
+import {
+  buildCustomerStatusMessage,
+  openWhatsApp,
+} from '../../utils/whatsapp';
 import { EmptyState } from '../../components/EmptyState';
 import { FormInput } from '../../components/FormInput';
 import { GoldButton } from '../../components/GoldButton';
@@ -349,6 +353,20 @@ export const AdminBookingsScreen: React.FC = () => {
                   icon={<Ionicons name="close-circle" size={16} color={COLORS.danger} />}
                 />
                 <Pressable
+                  onPress={() =>
+                    openWhatsApp(item.customerMobile, buildCustomerStatusMessage(item))
+                  }
+                  style={[
+                    styles.manageIconBtn,
+                    {
+                      backgroundColor: 'rgba(30, 158, 82, 0.16)',
+                      borderColor: 'rgba(30, 158, 82, 0.45)',
+                    },
+                  ]}
+                >
+                  <Ionicons name="logo-whatsapp" size={18} color="#34C759" />
+                </Pressable>
+                <Pressable
                   onPress={() => openManageModal(item)}
                   style={styles.manageIconBtn}
                 >
@@ -356,13 +374,29 @@ export const AdminBookingsScreen: React.FC = () => {
                 </Pressable>
               </View>
             ) : (
-              <GoldButton
-                title="Manage / Update Status"
-                variant="secondary"
-                size="sm"
-                onPress={() => openManageModal(item)}
-                style={{ marginTop: 12 }}
-              />
+              <View style={styles.actionRow}>
+                <GoldButton
+                  title="Manage / Update Status"
+                  variant="secondary"
+                  size="sm"
+                  onPress={() => openManageModal(item)}
+                  style={{ flex: 1 }}
+                />
+                <Pressable
+                  onPress={() =>
+                    openWhatsApp(item.customerMobile, buildCustomerStatusMessage(item))
+                  }
+                  style={[
+                    styles.manageIconBtn,
+                    {
+                      backgroundColor: 'rgba(30, 158, 82, 0.16)',
+                      borderColor: 'rgba(30, 158, 82, 0.45)',
+                    },
+                  ]}
+                >
+                  <Ionicons name="logo-whatsapp" size={18} color="#34C759" />
+                </Pressable>
+              </View>
             )}
           </View>
         )}
