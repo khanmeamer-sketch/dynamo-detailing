@@ -28,6 +28,7 @@ import { AdminBookingsScreen } from '../screens/admin/AdminBookingsScreen';
 import { AdminServicesScreen } from '../screens/admin/AdminServicesScreen';
 import { AdminCustomersScreen } from '../screens/admin/AdminCustomersScreen';
 import { AdminSettingsScreen } from '../screens/admin/AdminSettingsScreen';
+import { AdminOrderAlertBar } from '../components/AdminOrderAlertBar';
 
 const CustomerStack = createNativeStackNavigator<CustomerStackParamList>();
 const CustomerTab = createBottomTabNavigator<CustomerTabParamList>();
@@ -134,72 +135,75 @@ const CustomerNavigator: React.FC = () => (
 );
 
 const AdminNavigator: React.FC = () => (
-  <AdminTab.Navigator
-    screenOptions={{
-      headerShown: false,
-      tabBarActiveTintColor: COLORS.goldLight,
-      tabBarInactiveTintColor: COLORS.textMuted,
-      tabBarStyle: styles.adminTabBar,
-      tabBarLabelStyle: styles.tabLabel,
-    }}
-  >
-    <AdminTab.Screen
-      name="AdminBookings"
-      component={AdminBookingsScreen}
-      options={{
-        tabBarLabel: 'Bookings',
-        tabBarIcon: ({ color, focused }) => (
-          <Ionicons
-            name={focused ? 'clipboard' : 'clipboard-outline'}
-            size={22}
-            color={color}
-          />
-        ),
+  <View style={{ flex: 1 }}>
+    <AdminOrderAlertBar />
+    <AdminTab.Navigator
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: COLORS.goldLight,
+        tabBarInactiveTintColor: COLORS.textMuted,
+        tabBarStyle: styles.adminTabBar,
+        tabBarLabelStyle: styles.tabLabel,
       }}
-    />
-    <AdminTab.Screen
-      name="AdminServices"
-      component={AdminServicesScreen}
-      options={{
-        tabBarLabel: 'Pricing',
-        tabBarIcon: ({ color, focused }) => (
-          <MaterialCommunityIcons
-            name={focused ? 'tag-multiple' : 'tag-multiple-outline'}
-            size={22}
-            color={color}
-          />
-        ),
-      }}
-    />
-    <AdminTab.Screen
-      name="AdminCustomers"
-      component={AdminCustomersScreen}
-      options={{
-        tabBarLabel: 'Customers',
-        tabBarIcon: ({ color, focused }) => (
-          <Ionicons
-            name={focused ? 'people' : 'people-outline'}
-            size={22}
-            color={color}
-          />
-        ),
-      }}
-    />
-    <AdminTab.Screen
-      name="AdminSettings"
-      component={AdminSettingsScreen}
-      options={{
-        tabBarLabel: 'System',
-        tabBarIcon: ({ color, focused }) => (
-          <MaterialCommunityIcons
-            name={focused ? 'shield-crown' : 'shield-crown-outline'}
-            size={22}
-            color={color}
-          />
-        ),
-      }}
-    />
-  </AdminTab.Navigator>
+    >
+      <AdminTab.Screen
+        name="AdminBookings"
+        component={AdminBookingsScreen}
+        options={{
+          tabBarLabel: 'Bookings',
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={focused ? 'clipboard' : 'clipboard-outline'}
+              size={22}
+              color={color}
+            />
+          ),
+        }}
+      />
+      <AdminTab.Screen
+        name="AdminServices"
+        component={AdminServicesScreen}
+        options={{
+          tabBarLabel: 'Pricing',
+          tabBarIcon: ({ color, focused }) => (
+            <MaterialCommunityIcons
+              name={focused ? 'tag-multiple' : 'tag-multiple-outline'}
+              size={22}
+              color={color}
+            />
+          ),
+        }}
+      />
+      <AdminTab.Screen
+        name="AdminCustomers"
+        component={AdminCustomersScreen}
+        options={{
+          tabBarLabel: 'Customers',
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={focused ? 'people' : 'people-outline'}
+              size={22}
+              color={color}
+            />
+          ),
+        }}
+      />
+      <AdminTab.Screen
+        name="AdminSettings"
+        component={AdminSettingsScreen}
+        options={{
+          tabBarLabel: 'System',
+          tabBarIcon: ({ color, focused }) => (
+            <MaterialCommunityIcons
+              name={focused ? 'shield-crown' : 'shield-crown-outline'}
+              size={22}
+              color={color}
+            />
+          ),
+        }}
+      />
+    </AdminTab.Navigator>
+  </View>
 );
 
 export const RootNavigator: React.FC = () => {

@@ -51,11 +51,26 @@ const server = http.createServer((req, res) => {
       }
       const cacheControl =
         ext === '.html' ? 'no-cache' : 'public, max-age=31536000, immutable';
+      let body = data;
+      if (ext === '.html' && path.basename(filePath) === 'index.html') {
+        const html = data.toString('utf8');
+        const pwaTags =
+          '<meta name="theme-color" content="#0A0A0A" />' +
+          '<meta name="apple-mobile-web-app-capable" content="yes" />' +
+          '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />' +
+          '<meta name="apple-mobile-web-app-title" content="DYNAMO" />' +
+          '<link rel="manifest" href="/manifest.json" />' +
+          '<link rel="apple-touch-icon" href="/icon.png" />';
+        body = Buffer.from(
+          html.includes('rel="manifest"') ? html : html.replace('</head>', `${pwaTags}</head>`),
+          'utf8'
+        );
+      }
       res.writeHead(200, {
         'Content-Type': contentType,
         'Cache-Control': cacheControl,
       });
-      res.end(data);
+      res.end(body);
     });
   });
 });

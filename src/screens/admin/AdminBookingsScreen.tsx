@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   FlatList,
@@ -12,14 +12,17 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { useFocusEffect } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import { Booking, BookingStatus, DashboardStats } from '../../types';
 import {
   getAllBookings,
-  getDashboardStats,
+  subscribeAllBookings,
   updateBookingStatus,
 } from '../../database/db';
+import {
+  getNotificationPermission,
+  requestOrderAlertPermission,
+} from '../../utils/orderAlerts';
 import { EmptyState } from '../../components/EmptyState';
 import { FormInput } from '../../components/FormInput';
 import { GoldButton } from '../../components/GoldButton';
@@ -51,19 +54,10 @@ const ADMIN_EDITABLE_STATUSES: BookingStatus[] = [
 ];
 
 export const AdminBookingsScreen: React.FC = () => {
-  const [bookings, setBookings] = useState<Booking[]>([]);
-  const [stats, setStats] = useState<DashboardStats>({
-    totalBookings: 0,
-    pendingBookings: 0,
-    acceptedBookings: 0,
-    inProgressBookings: 0,
-    completedBookings: 0,
-    totalRevenue: 0,
-    totalCustomers: 0,
-    activeServices: 0,
-  });
+  const [allBookings, setAllBookings] = useState<Booking[]>([]);
   const [filter, setFilter] = useState<BookingStatus | 'All'>('All');
   const [refreshing, setRefreshing] = useState(false);
+  const [alertPerm, setAlertPerm] = useState(getNotificationPermission());
 
   // Modal state for updating status & viewing full customer details
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
@@ -71,20 +65,39 @@ export const AdminBookingsScreen: React.FC = () => {
   const [adminNote, setAdminNote] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const loadData = useCallback(async () => {
-    const [list, dash] = await Promise.all([
-      getAllBookings(filter),
-      getDashboardStats(),
-    ]);
-    setBookings(list);
-    setStats(dash);
-  }, [filter]);
+  // Real-time Firestore listener — new bookings appear instantly without refreshing
+  useEffect(() => {
+    const unsub = subscribeAllBookings((list) => {
+      setAllBookings(list);
+    });
+    return () => unsub();
+  }, []);
 
-  useFocusEffect(
-    useCallback(() => {
-      loadData();
-    }, [loadData])
+  const bookings = useMemo(() => {
+    if (filter === 'All') return allBookings;
+    return allBookings.filter((b) => b.status === filter);
+  }, [allBookings, filter]);
+
+  const stats: DashboardStats = useMemo(
+    () => ({
+      totalBookings: allBookings.length,
+      pendingBookings: allBookings.filter((b) => b.status === 'Pending').length,
+      acceptedBookings: allBookings.filter((b) => b.status === 'Accepted').length,
+      inProgressBookings: allBookings.filter((b) => b.status === 'In Progress').length,
+      completedBookings: allBookings.filter((b) => b.status === 'Completed').length,
+      totalRevenue: allBookings
+        .filter((b) => b.status === 'Completed')
+        .reduce((sum, b) => sum + b.totalPrice, 0),
+      totalCustomers: 0,
+      activeServices: 0,
+    }),
+    [allBookings]
   );
+
+  const loadData = useCallback(async () => {
+    const list = await getAllBookings('All');
+    setAllBookings(list);
+  }, []);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -92,6 +105,27 @@ export const AdminBookingsScreen: React.FC = () => {
       await loadData();
     } finally {
       setRefreshing(false);
+    }
+  };
+
+  const handleEnableAlerts = async () => {
+    const result = await requestOrderAlertPermission();
+    setAlertPerm(result);
+    if (result === 'granted') {
+      Alert.alert(
+        'Order Alerts Enabled',
+        'Sound chime and browser notifications are active while the Admin Panel is open.'
+      );
+    } else if (result === 'denied') {
+      Alert.alert(
+        'Notifications Blocked',
+        'Please allow notifications for this site in your browser settings to get pop-up alerts.'
+      );
+    } else {
+      Alert.alert(
+        'Live Alerts Active',
+        'In-app banner and sound alerts are enabled whenever a new booking arrives.'
+      );
     }
   };
 
@@ -103,7 +137,6 @@ export const AdminBookingsScreen: React.FC = () => {
           ? Haptics.NotificationFeedbackType.Success
           : Haptics.NotificationFeedbackType.Warning
       ).catch(() => {});
-      await loadData();
     } catch (err) {
       Alert.alert(
         'Action Failed',
@@ -141,12 +174,52 @@ export const AdminBookingsScreen: React.FC = () => {
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <View>
-            <Text style={styles.eyebrow}>ADMIN PANEL</Text>
+            <Text style={styles.eyebrow}>ADMIN PANEL • LIVE</Text>
             <Text style={styles.title}>Bookings</Text>
           </View>
-          <View style={styles.revenueBadge}>
-            <Text style={styles.revenueLabel}>COMPLETED REV.</Text>
-            <Text style={styles.revenueVal}>{formatCurrency(stats.totalRevenue)}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Pressable
+              onPress={handleEnableAlerts}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 5,
+                paddingHorizontal: 10,
+                paddingVertical: 8,
+                borderRadius: RADIUS.md,
+                backgroundColor:
+                  alertPerm === 'granted' ? COLORS.successBg : COLORS.goldMuted,
+                borderWidth: 1,
+                borderColor:
+                  alertPerm === 'granted'
+                    ? 'rgba(52, 199, 89, 0.4)'
+                    : COLORS.goldBorderStrong,
+              }}
+            >
+              <Ionicons
+                name={
+                  alertPerm === 'granted'
+                    ? 'notifications'
+                    : 'notifications-outline'
+                }
+                size={15}
+                color={alertPerm === 'granted' ? COLORS.success : COLORS.goldLight}
+              />
+              <Text
+                style={{
+                  color:
+                    alertPerm === 'granted' ? COLORS.success : COLORS.goldLight,
+                  fontSize: 11,
+                  fontWeight: '800',
+                }}
+              >
+                {alertPerm === 'granted' ? 'Alerts ON' : 'Alerts'}
+              </Text>
+            </Pressable>
+            <View style={styles.revenueBadge}>
+              <Text style={styles.revenueLabel}>COMPLETED REV.</Text>
+              <Text style={styles.revenueVal}>{formatCurrency(stats.totalRevenue)}</Text>
+            </View>
           </View>
         </View>
 
