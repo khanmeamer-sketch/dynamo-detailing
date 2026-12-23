@@ -55,12 +55,21 @@ const server = http.createServer((req, res) => {
       if (ext === '.html' && path.basename(filePath) === 'index.html') {
         const html = data.toString('utf8');
         const pwaTags =
+          '<meta name="description" content="DYNAMO DETAILING — Premium doorstep car wash & detailing booking for Hatchback, Sedan & SUV. Book online and get instant WhatsApp confirmation." />' +
+          '<meta property="og:type" content="website" />' +
+          '<meta property="og:title" content="DYNAMO DETAILING — Premium Doorstep Car Wash" />' +
+          '<meta property="og:description" content="Book doorstep exterior wash, interior cleaning, dashboard detailing, AC vent cleaning, door jambs, hand wax & tyre dressing. Instant booking!" />' +
+          '<meta property="og:image" content="/icon.png" />' +
+          '<meta name="twitter:card" content="summary_large_image" />' +
+          '<meta name="twitter:title" content="DYNAMO DETAILING — Doorstep Car Detailing" />' +
+          '<meta name="twitter:description" content="Premium black & gold doorstep car wash booking for Hatchback, Sedan & SUV." />' +
           '<meta name="theme-color" content="#0A0A0A" />' +
           '<meta name="apple-mobile-web-app-capable" content="yes" />' +
           '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />' +
           '<meta name="apple-mobile-web-app-title" content="DYNAMO" />' +
           '<link rel="manifest" href="/manifest.json" />' +
-          '<link rel="apple-touch-icon" href="/icon.png" />';
+          '<link rel="apple-touch-icon" href="/icon.png" />' +
+          '<style>html,body,#root{background-color:#050505;margin:0;padding:0;height:100%;}*::-webkit-scrollbar{width:6px;height:6px;}*::-webkit-scrollbar-track{background:#0a0a0a;}*::-webkit-scrollbar-thumb{background:rgba(212,175,55,0.35);border-radius:99px;}</style>';
         body = Buffer.from(
           html.includes('rel="manifest"') ? html : html.replace('</head>', `${pwaTags}</head>`),
           'utf8'

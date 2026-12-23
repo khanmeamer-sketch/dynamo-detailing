@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
@@ -38,7 +38,7 @@ const AppContent: React.FC = () => {
 };
 
 export default function App() {
-  return (
+  const inner = (
     <SafeAreaProvider>
       <StatusBar style="light" />
       <AuthProvider>
@@ -46,6 +46,16 @@ export default function App() {
       </AuthProvider>
     </SafeAreaProvider>
   );
+
+  if (Platform.OS === 'web') {
+    return (
+      <View style={styles.webBackdrop}>
+        <View style={styles.webShell}>{inner}</View>
+      </View>
+    );
+  }
+
+  return inner;
 }
 
 const styles = StyleSheet.create({
@@ -73,5 +83,23 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     textAlign: 'center',
     marginTop: 8,
+  },
+  webBackdrop: {
+    flex: 1,
+    width: '100%',
+    height: '100%',
+    backgroundColor: '#050505',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  webShell: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 520,
+    backgroundColor: COLORS.bg,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: 'rgba(212, 175, 55, 0.18)',
+    overflow: 'hidden',
   },
 });
