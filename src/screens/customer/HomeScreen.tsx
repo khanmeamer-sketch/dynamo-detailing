@@ -31,6 +31,7 @@ import { StatusBadge } from '../../components/StatusBadge';
 import { VehicleCard } from '../../components/VehicleCard';
 import { COLORS, GRADIENTS, RADIUS, SPACING, formatCurrency } from '../../theme/theme';
 import { formatReadableDate } from '../../utils/schedule';
+import { OWNER_WHATSAPP_NUMBER, openWhatsApp } from '../../utils/whatsapp';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<CustomerTabParamList, 'Home'>,
@@ -305,6 +306,37 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           ))}
         </Animated.View>
       </ScrollView>
+
+      {/* Floating WhatsApp Quick Chat Button */}
+      <Pressable
+        onPress={() =>
+          openWhatsApp(
+            OWNER_WHATSAPP_NUMBER,
+            'Hello DYNAMO DETAILING! I want to book a doorstep car wash.'
+          )
+        }
+        style={{
+          position: 'absolute',
+          right: 18,
+          bottom: 18,
+          width: 56,
+          height: 56,
+          borderRadius: 28,
+          backgroundColor: '#1E9E52',
+          alignItems: 'center',
+          justifyContent: 'center',
+          shadowColor: '#000',
+          shadowOpacity: 0.45,
+          shadowRadius: 10,
+          shadowOffset: { width: 0, height: 5 },
+          elevation: 8,
+          borderWidth: 1.5,
+          borderColor: 'rgba(255,255,255,0.22)',
+        }}
+        accessibilityLabel="Chat on WhatsApp"
+      >
+        <Ionicons name="logo-whatsapp" size={30} color="#FFFFFF" />
+      </Pressable>
     </View>
   );
 };

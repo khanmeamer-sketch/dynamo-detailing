@@ -23,6 +23,35 @@ const MIME_TYPES = {
   '.wasm': 'application/wasm',
 };
 
+const FONTS_DIR = path.join(
+  DIST_DIR,
+  'assets',
+  'node_modules',
+  '@expo',
+  'vector-icons',
+  'build',
+  'vendor',
+  'react-native-vector-icons',
+  'Fonts'
+);
+
+function getPreloadFontLinks() {
+  try {
+    const files = fs.readdirSync(FONTS_DIR);
+    return files
+      .filter((f) => f.startsWith('Ionicons.') || f.startsWith('MaterialCommunityIcons.'))
+      .map(
+        (f) =>
+          `<link rel="preload" href="/assets/node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/${f}" as="font" type="font/ttf" crossorigin />`
+      )
+      .join('');
+  } catch {
+    return '';
+  }
+}
+
+const FONT_PRELOAD_HTML = getPreloadFontLinks();
+
 const server = http.createServer((req, res) => {
   const reqUrl = (req.url || '/').split('?')[0];
   let filePath = path.join(DIST_DIR, reqUrl === '/' ? 'index.html' : reqUrl);
@@ -55,6 +84,7 @@ const server = http.createServer((req, res) => {
       if (ext === '.html' && path.basename(filePath) === 'index.html') {
         const html = data.toString('utf8');
         const pwaTags =
+          FONT_PRELOAD_HTML +
           '<meta name="description" content="DYNAMO DETAILING — Premium doorstep car wash & detailing booking for Hatchback, Sedan & SUV. Book online and get instant WhatsApp confirmation." />' +
           '<meta property="og:type" content="website" />' +
           '<meta property="og:title" content="DYNAMO DETAILING — Premium Doorstep Car Wash" />' +
@@ -75,10 +105,14 @@ const server = http.createServer((req, res) => {
           'utf8'
         );
       }
-      res.writeHead(200, {
+      const headers = {
         'Content-Type': contentType,
         'Cache-Control': cacheControl,
-      });
+      };
+      if (ext === '.ttf' || ext === '.woff' || ext === '.woff2' || ext === '.otf') {
+        headers['Access-Control-Allow-Origin'] = '*';
+      }
+      res.writeHead(200, headers);
       res.end(body);
     });
   });
