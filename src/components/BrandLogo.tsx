@@ -1,34 +1,44 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { COLORS, GRADIENTS } from '../theme/theme';
+import { Image, StyleSheet, Text, View } from 'react-native';
+import { COLORS } from '../theme/theme';
+
+const LOGO_SOURCE = require('../../assets/dynamo-logo.png');
 
 interface BrandLogoProps {
   compact?: boolean;
   subtitle?: string;
+  size?: number;
 }
 
 export const BrandLogo: React.FC<BrandLogoProps> = ({
   compact = false,
   subtitle = 'DOORSTEP CAR DETAILING',
+  size,
 }) => {
+  const imgSize = size ?? (compact ? 40 : 62);
+
   return (
     <View style={[styles.row, compact && styles.rowCompact]}>
-      <LinearGradient
-        colors={GRADIENTS.gold}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={[styles.emblem, compact && styles.emblemCompact]}
+      <View
+        style={[
+          styles.ring,
+          {
+            width: imgSize + 4,
+            height: imgSize + 4,
+            borderRadius: (imgSize + 4) / 2,
+          },
+        ]}
       >
-        <View style={[styles.emblemInner, compact && styles.emblemInnerCompact]}>
-          <MaterialCommunityIcons
-            name="shield-star"
-            size={compact ? 18 : 26}
-            color={COLORS.goldLight}
-          />
-        </View>
-      </LinearGradient>
+        <Image
+          source={LOGO_SOURCE}
+          resizeMode="cover"
+          style={{
+            width: imgSize,
+            height: imgSize,
+            borderRadius: imgSize / 2,
+          }}
+        />
+      </View>
       <View style={styles.textWrap}>
         <Text style={[styles.title, compact && styles.titleCompact]}>
           DYNAMO <Text style={styles.titleGold}>DETAILING</Text>
@@ -46,28 +56,15 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   rowCompact: {
-    gap: 8,
+    gap: 9,
   },
-  emblem: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    padding: 1.5,
-  },
-  emblemCompact: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-  },
-  emblemInner: {
-    flex: 1,
-    borderRadius: 12.5,
-    backgroundColor: '#10100E',
+  ring: {
+    borderWidth: 1.5,
+    borderColor: COLORS.goldBorderStrong,
+    backgroundColor: '#050505',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  emblemInnerCompact: {
-    borderRadius: 8.5,
+    overflow: 'hidden',
   },
   textWrap: {
     flexShrink: 1,
