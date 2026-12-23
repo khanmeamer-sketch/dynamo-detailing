@@ -1,0 +1,199 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - Collection services/{serviceId}:
+//   slug: string (required, <= 100), name: string (required, <= 100),
+//   description: string (required, <= 500), icon: string (required, <= 60),
+//   durationMins: number (required, 5..360),
+//   priceHatchback: number (required, > 0, <= 50000),
+//   priceSedan: number (required, > 0, <= 50000),
+//   priceSuv: number (required, > 0, <= 50000),
+//   isActive: bool (required), sortOrder: number (required, 0..1000),
+//   updatedAt: string (required, <= 40)
+//
+// - Collection users/{userId}:
+//   uid: string (required, immutable, == userId),
+//   name: string (required, <= 80), mobile: string (required, <= 20),
+//   email: string (required, <= 254), role: string (required, 'customer' | 'admin', immutable for non-admin),
+//   defaultAddress: string (required, <= 400), createdAt: string (required, immutable, <= 40)
+//
+// - Collection bookings/{bookingId}:
+//   bookingCode: string (required, immutable, <= 40),
+//   customerId: string (required, immutable, == creator uid),
+//   customerName: string (required, <= 80), customerMobile: string (required, <= 20),
+//   address: string (required, <= 400),
+//   vehicleType: string (required, 'Hatchback' | 'Sedan' | 'SUV'),
+//   vehicleModel: string (required, <= 80),
+//   scheduledDate: string (required, <= 20), scheduledTime: string (required, <= 20),
+//   status: string (required, 'Pending' | 'Accepted' | 'In Progress' | 'Completed' | 'Rejected' | 'Cancelled'),
+//   notes: string (required, <= 400), adminNote: string (required, <= 400),
+//   totalPrice: number (required, > 0, <= 500000),
+//   totalDurationMins: number (required, 5..1440),
+//   items: list (required, 1..20 items),
+//   createdAt: string (required, immutable, <= 40), updatedAt: string (required, <= 40)
+//
+// Access Matrix:
+// - services: get/list -> authenticated users; create/update/delete -> admin only
+// - users: get -> owner or admin; list -> admin only; create -> owner (role == 'customer') or admin; update -> owner (no role/uid/createdAt change) or admin; delete -> admin only
+// - bookings: get/list -> owner (customerId == request.auth.uid) or admin; create -> authenticated owner (status == 'Pending'); update -> admin (status/adminNote/updatedAt) or owner (Pending -> Cancelled only); delete -> never
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email == 'ak7993626@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidService(data) {
+      return hasRequiredFields([
+        'slug', 'name', 'description', 'icon', 'durationMins',
+        'priceHatchback', 'priceSedan', 'priceSuv',
+        'isActive', 'sortOrder', 'updatedAt'
+      ])
+      && hasOnlyAllowedFields([
+        'slug', 'name', 'description', 'icon', 'durationMins',
+        'priceHatchback', 'priceSedan', 'priceSuv',
+        'isActive', 'sortOrder', 'updatedAt'
+      ])
+      && isValidString(data.slug, 1, 100)
+      && isValidString(data.name, 2, 100)
+      && isValidString(data.description, 5, 500)
+      && isValidString(data.icon, 1, 60)
+      && data.durationMins is number && data.durationMins >= 5 && data.durationMins <= 360
+      && data.priceHatchback is number && data.priceHatchback > 0 && data.priceHatchback <= 50000
+      && data.priceSedan is number && data.priceSedan > 0 && data.priceSedan <= 50000
+      && data.priceSuv is number && data.priceSuv > 0 && data.priceSuv <= 50000
+      && data.isActive is bool
+      && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000
+      && isValidString(data.updatedAt, 10, 40);
+    }
+
+    function isValidUser(data) {
+      return hasRequiredFields([
+        'uid', 'name', 'mobile', 'email', 'role', 'defaultAddress', 'createdAt'
+      ])
+      && hasOnlyAllowedFields([
+        'uid', 'name', 'mobile', 'email', 'role', 'defaultAddress', 'createdAt'
+      ])
+      && isValidString(data.uid, 1, 128)
+      && isValidString(data.name, 2, 80)
+      && isValidString(data.mobile, 0, 20)
+      && isValidString(data.email, 0, 254)
+      && (data.role == 'customer' || data.role == 'admin')
+      && isValidString(data.defaultAddress, 0, 400)
+      && isValidString(data.createdAt, 10, 40);
+    }
+
+    function isValidVehicleType(val) {
+      return val == 'Hatchback' || val == 'Sedan' || val == 'SUV';
+    }
+
+    function isValidBookingStatus(val) {
+      return val == 'Pending'
+        || val == 'Accepted'
+        || val == 'In Progress'
+        || val == 'Completed'
+        || val == 'Rejected'
+        || val == 'Cancelled';
+    }
+
+    function isValidBooking(data) {
+      return hasRequiredFields([
+        'bookingCode', 'customerId', 'customerName', 'customerMobile',
+        'address', 'vehicleType', 'vehicleModel',
+        'scheduledDate', 'scheduledTime', 'status',
+        'notes', 'adminNote', 'totalPrice', 'totalDurationMins',
+        'items', 'createdAt', 'updatedAt'
+      ])
+      && hasOnlyAllowedFields([
+        'bookingCode', 'customerId', 'customerName', 'customerMobile',
+        'address', 'vehicleType', 'vehicleModel',
+        'scheduledDate', 'scheduledTime', 'status',
+        'notes', 'adminNote', 'totalPrice', 'totalDurationMins',
+        'items', 'createdAt', 'updatedAt'
+      ])
+      && isValidString(data.bookingCode, 4, 40)
+      && isValidString(data.customerId, 1, 128)
+      && isValidString(data.customerName, 2, 80)
+      && isValidString(data.customerMobile, 10, 20)
+      && isValidString(data.address, 10, 400)
+      && isValidVehicleType(data.vehicleType)
+      && isValidString(data.vehicleModel, 0, 80)
+      && isValidString(data.scheduledDate, 8, 20)
+      && isValidString(data.scheduledTime, 4, 20)
+      && isValidBookingStatus(data.status)
+      && isValidString(data.notes, 0, 400)
+      && isValidString(data.adminNote, 0, 400)
+      && data.totalPrice is number && data.totalPrice > 0 && data.totalPrice <= 500000
+      && data.totalDurationMins is number && data.totalDurationMins >= 5 && data.totalDurationMins <= 1440
+      && data.items is list && data.items.size() >= 1 && data.items.size() <= 20
+      && isValidString(data.createdAt, 10, 40)
+      && isValidString(data.updatedAt, 10, 40);
+    }
+
+    match /services/{serviceId} {
+      allow get, list: if isAuthenticated();
+      allow create, update: if isAdmin() && isValidService(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if (isOwner(userId) && request.resource.data.uid == userId && request.resource.data.role == 'customer' && isValidUser(request.resource.data))
+        || (isAdmin() && request.resource.data.uid == userId && isValidUser(request.resource.data));
+      allow update: if (isOwner(userId) && isValidUser(request.resource.data) && areImmutableFieldsUnchanged(['uid', 'role', 'createdAt']))
+        || (isAdmin() && isValidUser(request.resource.data) && areImmutableFieldsUnchanged(['uid', 'createdAt']));
+      allow delete: if isAdmin();
+    }
+
+    match /bookings/{bookingId} {
+      allow get, list: if isAdmin() || (isAuthenticated() && resource.data.customerId == request.auth.uid);
+      allow create: if isAuthenticated()
+        && request.resource.data.customerId == request.auth.uid
+        && request.resource.data.status == 'Pending'
+        && request.resource.data.adminNote == ''
+        && isValidBooking(request.resource.data);
+      allow update: if (isAdmin()
+          && isValidBooking(request.resource.data)
+          && areImmutableFieldsUnchanged(['bookingCode', 'customerId', 'createdAt']))
+        || (isAuthenticated()
+          && resource.data.customerId == request.auth.uid
+          && resource.data.status == 'Pending'
+          && request.resource.data.status == 'Cancelled'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+          && isValidBooking(request.resource.data));
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

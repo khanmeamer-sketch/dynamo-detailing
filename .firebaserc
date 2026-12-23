@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "tactical-lambda-t4flp",
+    "production": "tactical-lambda-t4flp"
+  }
+}

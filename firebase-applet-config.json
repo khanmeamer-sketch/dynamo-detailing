@@ -1,0 +1,11 @@
+{
+  "apiKey": "AIzaSyBvprtriSqanlOlaoA-gqKi3mbdywDmWAQ",
+  "appId": "1:384585527484:web:01987c5d7ec2000600e0b9",
+  "authDomain": "tactical-lambda-t4flp.firebaseapp.com",
+  "messagingSenderId": "384585527484",
+  "projectId": "tactical-lambda-t4flp",
+  "projectNumber": "384585527484",
+  "storageBucket": "tactical-lambda-t4flp.firebasestorage.app",
+  "version": "2",
+  "firestoreDatabaseId": "dynamo-detailing-db"
+}

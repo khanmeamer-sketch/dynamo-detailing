@@ -1,0 +1,88 @@
+{
+  "entities": {
+    "Service": {
+      "title": "Service",
+      "description": "A doorstep car wash/detailing service with separate Hatchback, Sedan, and SUV pricing.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "icon": { "type": "string" },
+        "durationMins": { "type": "number" },
+        "priceHatchback": { "type": "number" },
+        "priceSedan": { "type": "number" },
+        "priceSuv": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": [
+        "slug", "name", "description", "icon", "durationMins",
+        "priceHatchback", "priceSedan", "priceSuv", "isActive", "sortOrder", "updatedAt"
+      ]
+    },
+    "User": {
+      "title": "User",
+      "description": "Registered customer or admin profile synced with Firebase Auth.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "mobile": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["customer", "admin"] },
+        "defaultAddress": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["uid", "name", "mobile", "email", "role", "defaultAddress", "createdAt"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Customer doorstep car wash booking synced in real time between customer and admin.",
+      "type": "object",
+      "properties": {
+        "bookingCode": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerMobile": { "type": "string" },
+        "address": { "type": "string" },
+        "vehicleType": { "type": "string", "enum": ["Hatchback", "Sedan", "SUV"] },
+        "vehicleModel": { "type": "string" },
+        "scheduledDate": { "type": "string" },
+        "scheduledTime": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Accepted", "In Progress", "Completed", "Rejected", "Cancelled"]
+        },
+        "notes": { "type": "string" },
+        "adminNote": { "type": "string" },
+        "totalPrice": { "type": "number" },
+        "totalDurationMins": { "type": "number" },
+        "items": { "type": "array" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": [
+        "bookingCode", "customerId", "customerName", "customerMobile",
+        "address", "vehicleType", "vehicleModel", "scheduledDate", "scheduledTime",
+        "status", "notes", "adminNote", "totalPrice", "totalDurationMins",
+        "items", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/Service" },
+      "description": "Catalog of detailing services and vehicle-specific pricing."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Customer and admin user profiles keyed by Firebase Auth UID."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Real-time doorstep wash bookings synced across devices."
+    }
+  }
+}
