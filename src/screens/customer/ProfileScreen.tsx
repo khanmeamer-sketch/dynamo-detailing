@@ -213,23 +213,6 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
           </>
         )}
 
-        {/* Separate Admin Portal Entry */}
-        <Pressable
-          onPress={() => navigation.navigate('AdminLogin')}
-          style={styles.adminCard}
-        >
-          <View style={styles.adminIcon}>
-            <MaterialCommunityIcons name="shield-crown" size={22} color={COLORS.goldLight} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.adminTitle}>Admin Portal</Text>
-            <Text style={styles.adminSub}>
-              Separate staff login for bookings & price management
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={COLORS.gold} />
-        </Pressable>
-
         <Text style={styles.version}>DYNAMO DETAILING v1.0.0</Text>
       </ScrollView>
     </SafeAreaView>

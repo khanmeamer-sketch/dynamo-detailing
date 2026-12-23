@@ -303,15 +303,6 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
               }
             />
           ))}
-
-          {/* Footer Admin Portal subtle link */}
-          <Pressable
-            onPress={() => navigation.navigate('AdminLogin')}
-            style={styles.footerAdmin}
-          >
-            <MaterialCommunityIcons name="shield-outline" size={15} color={COLORS.textMuted} />
-            <Text style={styles.footerAdminText}>Staff / Admin Portal</Text>
-          </Pressable>
         </Animated.View>
       </ScrollView>
     </View>

@@ -115,17 +115,6 @@ export const CustomerAuthScreen: React.FC<Props> = ({ navigation }) => {
               </Text>
             )}
           </View>
-
-          <Pressable
-            onPress={() => navigation.navigate('AdminLogin')}
-            style={styles.adminEntry}
-          >
-            <MaterialCommunityIcons name="shield-crown" size={18} color={COLORS.gold} />
-            <Text style={styles.adminEntryText}>
-              Owner / Staff? Open <Text style={styles.adminLink}>Admin Portal</Text>
-            </Text>
-            <Ionicons name="chevron-forward" size={15} color={COLORS.gold} />
-          </Pressable>
         </ScrollView>
       </SafeAreaView>
     </LinearGradient>
