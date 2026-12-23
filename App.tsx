@@ -19,7 +19,7 @@ const AppContent: React.FC = () => {
           color={COLORS.gold}
           style={{ marginTop: 28 }}
         />
-        <Text style={styles.loadingText}>Initializing secure database...</Text>
+        <Text style={styles.loadingText}>Connecting to live cloud database...</Text>
       </View>
     );
   }

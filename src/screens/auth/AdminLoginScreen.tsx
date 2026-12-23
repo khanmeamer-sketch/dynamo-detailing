@@ -1,7 +1,5 @@
 import React, { useState } from 'react';
 import {
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,32 +11,27 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { CustomerStackParamList } from '../../types';
+import { ADMIN_EMAIL } from '../../config/firebase';
 import { useAuth } from '../../context/AuthContext';
-import { FormInput } from '../../components/FormInput';
 import { GoldButton } from '../../components/GoldButton';
 import { COLORS, GRADIENTS, RADIUS, SPACING } from '../../theme/theme';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'AdminLogin'>;
 
 export const AdminLoginScreen: React.FC<Props> = ({ navigation }) => {
-  const { loginAsAdmin } = useAuth();
-  const [identifier, setIdentifier] = useState('');
-  const [password, setPassword] = useState('');
+  const { signInAsAdminWithGoogle, authNotice } = useAuth();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleLogin = async () => {
+  const handleAdminSignIn = async () => {
     setError(null);
-    if (!identifier.trim() || !password) {
-      setError('Enter both administrator email/mobile and password.');
-      return;
-    }
     try {
       setSubmitting(true);
-      await loginAsAdmin(identifier, password);
-      // RootNavigator automatically switches to AdminNavigator once role === 'admin'
+      await signInAsAdminWithGoogle();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Invalid admin credentials.');
+      setError(
+        err instanceof Error ? err.message : 'Unable to sign in to Admin Portal.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -47,95 +40,68 @@ export const AdminLoginScreen: React.FC<Props> = ({ navigation }) => {
   return (
     <LinearGradient colors={GRADIENTS.adminHero} style={styles.flex}>
       <SafeAreaView style={styles.flex}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.flex}
+        <View style={styles.topBar}>
+          <Pressable
+            onPress={() => navigation.goBack()}
+            style={styles.backBtn}
+            hitSlop={10}
+          >
+            <Ionicons name="arrow-back" size={22} color={COLORS.text} />
+          </Pressable>
+          <View style={styles.badge}>
+            <MaterialCommunityIcons name="shield-lock" size={14} color={COLORS.gold} />
+            <Text style={styles.badgeText}>RESTRICTED ACCESS</Text>
+          </View>
+          <View style={{ width: 38 }} />
+        </View>
+
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          showsVerticalScrollIndicator={false}
         >
-          <View style={styles.topBar}>
-            <Pressable
-              onPress={() => navigation.goBack()}
-              style={styles.backBtn}
-              hitSlop={10}
-            >
-              <Ionicons name="arrow-back" size={22} color={COLORS.text} />
-            </Pressable>
-            <View style={styles.badge}>
-              <MaterialCommunityIcons name="shield-lock" size={14} color={COLORS.gold} />
-              <Text style={styles.badgeText}>RESTRICTED ACCESS</Text>
-            </View>
-            <View style={{ width: 38 }} />
+          <View style={styles.iconHero}>
+            <LinearGradient colors={GRADIENTS.gold} style={styles.iconOuter}>
+              <View style={styles.iconInner}>
+                <MaterialCommunityIcons
+                  name="shield-crown"
+                  size={34}
+                  color={COLORS.goldLight}
+                />
+              </View>
+            </LinearGradient>
           </View>
 
-          <ScrollView
-            contentContainerStyle={styles.scroll}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            <View style={styles.iconHero}>
-              <LinearGradient
-                colors={GRADIENTS.gold}
-                style={styles.iconOuter}
-              >
-                <View style={styles.iconInner}>
-                  <MaterialCommunityIcons
-                    name="shield-crown"
-                    size={34}
-                    color={COLORS.goldLight}
-                  />
-                </View>
-              </LinearGradient>
-            </View>
+          <Text style={styles.heading}>Admin Portal</Text>
+          <Text style={styles.subheading}>
+            Sign in with the verified owner Google account to manage live bookings, accept or reject requests, update statuses, and change Hatchback / Sedan / SUV prices.
+          </Text>
 
-            <Text style={styles.heading}>Admin Portal</Text>
-            <Text style={styles.subheading}>
-              Manage bookings, accept or reject requests, update service statuses, and adjust Hatchback / Sedan / SUV pricing.
+          <View style={styles.card}>
+            {(error || authNotice) && (
+              <View style={styles.errorBanner}>
+                <Ionicons name="alert-circle" size={18} color={COLORS.danger} />
+                <Text style={styles.errorBannerText}>{error || authNotice}</Text>
+              </View>
+            )}
+
+            <GoldButton
+              title="Sign In as Admin with Google"
+              onPress={handleAdminSignIn}
+              loading={submitting}
+              icon={
+                <Ionicons name="logo-google" size={18} color={COLORS.textOnGold} />
+              }
+            />
+          </View>
+
+          <View style={styles.noteBox}>
+            <Ionicons name="information-circle-outline" size={18} color={COLORS.gold} />
+            <Text style={styles.noteText}>
+              Protected by Firestore Security Rules. Only the authorized owner account (
+              <Text style={styles.noteStrong}>{ADMIN_EMAIL}</Text>) can access the Admin Panel.
             </Text>
-
-            <View style={styles.card}>
-              {error && (
-                <View style={styles.errorBanner}>
-                  <Ionicons name="alert-circle" size={18} color={COLORS.danger} />
-                  <Text style={styles.errorBannerText}>{error}</Text>
-                </View>
-              )}
-
-              <FormInput
-                label="Admin Email or Mobile"
-                icon="person-outline"
-                placeholder="admin@dynamodetailing.com"
-                value={identifier}
-                onChangeText={setIdentifier}
-                autoCapitalize="none"
-                keyboardType="email-address"
-              />
-              <FormInput
-                label="Admin Password"
-                icon="key-outline"
-                placeholder="Enter admin password"
-                value={password}
-                onChangeText={setPassword}
-                isPassword
-              />
-
-              <GoldButton
-                title="Enter Admin Panel"
-                onPress={handleLogin}
-                loading={submitting}
-                icon={<MaterialCommunityIcons name="shield-check" size={18} color={COLORS.textOnGold} />}
-                style={{ marginTop: 8 }}
-              />
-            </View>
-
-            <View style={styles.noteBox}>
-              <Ionicons name="information-circle-outline" size={18} color={COLORS.gold} />
-              <Text style={styles.noteText}>
-                Customer accounts cannot access this portal. Sign in with the seeded administrator account:{'\n'}
-                <Text style={styles.noteStrong}>admin@dynamodetailing.com</Text> (or <Text style={styles.noteStrong}>9999999999</Text>){'\n'}
-                Password: <Text style={styles.noteStrong}>Admin@123</Text>
-              </Text>
-            </View>
-          </ScrollView>
-        </KeyboardAvoidingView>
+          </View>
+        </ScrollView>
       </SafeAreaView>
     </LinearGradient>
   );
@@ -179,7 +145,7 @@ const styles = StyleSheet.create({
   },
   scroll: {
     paddingHorizontal: SPACING.lg,
-    paddingTop: 18,
+    paddingTop: 28,
     paddingBottom: 40,
   },
   iconHero: {
@@ -224,7 +190,7 @@ const styles = StyleSheet.create({
   },
   errorBanner: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: 8,
     backgroundColor: COLORS.dangerBg,
     borderWidth: 1,
@@ -235,8 +201,8 @@ const styles = StyleSheet.create({
   },
   errorBannerText: {
     color: COLORS.danger,
-    fontSize: 13,
-    fontWeight: '500',
+    fontSize: 12.5,
+    lineHeight: 18,
     flex: 1,
   },
   noteBox: {

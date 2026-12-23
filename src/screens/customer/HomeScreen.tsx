@@ -43,7 +43,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const [services, setServices] = useState<Service[]>([]);
   const [activeBookingCount, setActiveBookingCount] = useState(0);
   const [latestActive, setLatestActive] = useState<{
-    id: number;
+    id: string;
     bookingCode: string;
     vehicleType: VehicleType;
     scheduledDate: string;

@@ -64,7 +64,7 @@ export const BookingFlowScreen: React.FC<Props> = ({ navigation, route }) => {
     route.params?.preselectedVehicle ?? 'Sedan'
   );
   const [vehicleModel, setVehicleModel] = useState('');
-  const [selectedIds, setSelectedIds] = useState<number[]>(
+  const [selectedIds, setSelectedIds] = useState<string[]>(
     route.params?.preselectedServiceId ? [route.params.preselectedServiceId] : []
   );
 
@@ -138,7 +138,7 @@ export const BookingFlowScreen: React.FC<Props> = ({ navigation, route }) => {
     [selectedServices]
   );
 
-  const toggleService = (id: number) => {
+  const toggleService = (id: string) => {
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
@@ -253,7 +253,7 @@ export const BookingFlowScreen: React.FC<Props> = ({ navigation, route }) => {
           <View style={styles.successCircle}>
             <Ionicons name="checkmark" size={44} color={COLORS.textOnGold} />
           </View>
-          <Text style={styles.successEyebrow}>SAVED IN DATABASE</Text>
+          <Text style={styles.successEyebrow}>SYNCED LIVE TO CLOUD</Text>
           <Text style={styles.successTitle}>Booking Confirmed!</Text>
           <Text style={styles.successSubtitle}>
             Your doorstep detailing request has been recorded and sent to our team for acceptance.

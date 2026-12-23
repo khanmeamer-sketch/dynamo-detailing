@@ -30,7 +30,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState(user?.name ?? '');
-  const [email, setEmail] = useState(user?.email ?? '');
+  const [mobile, setMobile] = useState(user?.mobile ?? '');
   const [defaultAddress, setDefaultAddress] = useState(user?.defaultAddress ?? '');
   const [errors, setErrors] = useState<Record<string, string | null>>({});
 
@@ -40,7 +40,7 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
     useCallback(() => {
       if (user && user.role === 'customer') {
         setName(user.name);
-        setEmail(user.email ?? '');
+        setMobile(user.mobile);
         setDefaultAddress(user.defaultAddress);
         getCustomerBookings(user.id).then((list) => {
           const completed = list.filter((b) => b.status === 'Completed').length;
@@ -56,16 +56,15 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
   const handleSave = async () => {
     const nextErrors = {
       name: validateName(name),
-      email: validateEmail(email, false),
     };
     setErrors(nextErrors);
     if (Object.values(nextErrors).some(Boolean)) return;
 
     try {
       setSaving(true);
-      await updateProfile({ name, email, defaultAddress });
+      await updateProfile({ name, mobile, defaultAddress });
       setEditing(false);
-      Alert.alert('Profile Updated', 'Your details have been saved.');
+      Alert.alert('Profile Updated', 'Your details have been saved to the cloud.');
     } catch (err) {
       Alert.alert(
         'Update Failed',
@@ -161,13 +160,13 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
                   error={errors.name}
                 />
                 <FormInput
-                  label="Email (Optional)"
-                  icon="mail-outline"
-                  value={email}
-                  onChangeText={setEmail}
-                  autoCapitalize="none"
-                  keyboardType="email-address"
-                  error={errors.email}
+                  label="Mobile Number"
+                  icon="call-outline"
+                  value={mobile}
+                  onChangeText={setMobile}
+                  keyboardType="phone-pad"
+                  maxLength={13}
+                  placeholder="10-digit mobile number"
                 />
                 <FormInput
                   label="Default Address"

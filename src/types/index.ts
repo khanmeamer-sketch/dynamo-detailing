@@ -34,7 +34,7 @@ export const VEHICLE_META: Record<
 };
 
 export interface User {
-  id: number;
+  id: string;
   name: string;
   mobile: string;
   email: string | null;
@@ -44,7 +44,7 @@ export interface User {
 }
 
 export interface Service {
-  id: number;
+  id: string;
   slug: string;
   name: string;
   description: string;
@@ -59,18 +59,18 @@ export interface Service {
 }
 
 export interface BookingItem {
-  id: number;
-  bookingId: number;
-  serviceId: number | null;
+  id: string;
+  bookingId: string;
+  serviceId: string | null;
   serviceName: string;
   unitPrice: number;
   durationMins: number;
 }
 
 export interface Booking {
-  id: number;
+  id: string;
   bookingCode: string;
-  customerId: number;
+  customerId: string;
   customerName: string;
   customerMobile: string;
   address: string;
@@ -89,7 +89,7 @@ export interface Booking {
 }
 
 export interface CreateBookingInput {
-  customerId: number;
+  customerId: string;
   customerName: string;
   customerMobile: string;
   address: string;
@@ -97,7 +97,7 @@ export interface CreateBookingInput {
   vehicleModel: string;
   scheduledDate: string;
   scheduledTime: string;
-  serviceIds: number[];
+  serviceIds: string[];
   notes: string;
 }
 
@@ -124,7 +124,7 @@ export interface DashboardStats {
 }
 
 export interface CustomerSummary {
-  id: number;
+  id: string;
   name: string;
   mobile: string;
   email: string | null;
@@ -138,14 +138,14 @@ export interface CustomerSummary {
 
 export type CustomerTabParamList = {
   Home: undefined;
-  Book: { preselectedVehicle?: VehicleType; preselectedServiceId?: number } | undefined;
+  Book: { preselectedVehicle?: VehicleType; preselectedServiceId?: string } | undefined;
   Bookings: undefined;
   Profile: undefined;
 };
 
 export type CustomerStackParamList = {
   CustomerTabs: undefined;
-  BookingDetail: { bookingId: number };
+  BookingDetail: { bookingId: string };
   CustomerAuth: { initialMode?: 'login' | 'register'; redirectTo?: 'Book' | 'Bookings' | 'Profile' } | undefined;
   AdminLogin: undefined;
 };

@@ -51,7 +51,7 @@ export const AdminSettingsScreen: React.FC = () => {
 
         {stats && (
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>Live SQLite Database Summary</Text>
+            <Text style={styles.cardTitle}>Live Cloud Firestore Summary</Text>
             <View style={styles.row}>
               <Text style={styles.label}>Total Bookings</Text>
               <Text style={styles.value}>{stats.totalBookings}</Text>
@@ -74,11 +74,11 @@ export const AdminSettingsScreen: React.FC = () => {
         )}
 
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Security & Data</Text>
+          <Text style={styles.cardTitle}>Cloud Sync & Security</Text>
           <Text style={styles.bodyText}>
-            • Customer and Admin navigation stacks are strictly isolated.{'\n'}
-            • Passwords are salted and SHA-256 hashed via expo-crypto.{'\n'}
-            • Bookings run inside atomic SQLite transactions using live database prices.
+            • Live multi-device sync via Cloud Firestore Enterprise (`dynamo-detailing-db`).{'\n'}
+            • Authentication powered by Firebase Auth (Google Sign-In).{'\n'}
+            • Role-separated access enforced by deployed Firestore Security Rules.
           </Text>
         </View>
 

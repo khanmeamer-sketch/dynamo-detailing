@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
@@ -10,97 +9,31 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { CustomerStackParamList } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { BrandLogo } from '../../components/BrandLogo';
-import { FormInput } from '../../components/FormInput';
 import { GoldButton } from '../../components/GoldButton';
 import { COLORS, GRADIENTS, RADIUS, SPACING } from '../../theme/theme';
-import {
-  validateEmail,
-  validateMobile,
-  validateName,
-  validatePassword,
-} from '../../utils/validation';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'CustomerAuth'>;
 
-export const CustomerAuthScreen: React.FC<Props> = ({ navigation, route }) => {
-  const { loginAsCustomer, registerAsCustomer } = useAuth();
-  const [mode, setMode] = useState<'login' | 'register'>(
-    route.params?.initialMode ?? 'login'
-  );
+export const CustomerAuthScreen: React.FC<Props> = ({ navigation }) => {
+  const { signInWithGoogle, authNotice } = useAuth();
   const [submitting, setSubmitting] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  // Fields
-  const [identifier, setIdentifier] = useState('');
-  const [name, setName] = useState('');
-  const [mobile, setMobile] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [defaultAddress, setDefaultAddress] = useState('');
-
-  const [errors, setErrors] = useState<Record<string, string | null>>({});
-
-  const switchMode = (next: 'login' | 'register') => {
-    setMode(next);
-    setFormError(null);
-    setErrors({});
-  };
-
-  const handleLogin = async () => {
-    setFormError(null);
-    const nextErrors: Record<string, string | null> = {
-      identifier: identifier.trim() ? null : 'Enter your mobile number or email.',
-      password: validatePassword(password, false),
-    };
-    setErrors(nextErrors);
-    if (Object.values(nextErrors).some(Boolean)) return;
-
+  const handleGoogleLogin = async () => {
+    setError(null);
     try {
       setSubmitting(true);
-      await loginAsCustomer(identifier, password);
+      await signInWithGoogle();
       if (navigation.canGoBack()) {
         navigation.goBack();
       }
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Unable to sign in.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleRegister = async () => {
-    setFormError(null);
-    const nextErrors: Record<string, string | null> = {
-      name: validateName(name),
-      mobile: validateMobile(mobile),
-      email: validateEmail(email, false),
-      password: validatePassword(password, true),
-      confirmPassword:
-        confirmPassword !== password ? 'Passwords do not match.' : null,
-    };
-    setErrors(nextErrors);
-    if (Object.values(nextErrors).some(Boolean)) return;
-
-    try {
-      setSubmitting(true);
-      await registerAsCustomer({
-        name,
-        mobile,
-        email: email.trim() || undefined,
-        password,
-        defaultAddress: defaultAddress.trim(),
-      });
-      if (navigation.canGoBack()) {
-        navigation.goBack();
-      }
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Registration failed.');
+      setError(err instanceof Error ? err.message : 'Google Sign-In failed.');
     } finally {
       setSubmitting(false);
     }
@@ -109,185 +42,91 @@ export const CustomerAuthScreen: React.FC<Props> = ({ navigation, route }) => {
   return (
     <LinearGradient colors={GRADIENTS.hero} style={styles.flex}>
       <SafeAreaView style={styles.flex}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.flex}
+        <View style={styles.topBar}>
+          <Pressable
+            onPress={() => navigation.goBack()}
+            style={styles.backBtn}
+            hitSlop={10}
+          >
+            <Ionicons name="arrow-back" size={22} color={COLORS.text} />
+          </Pressable>
+          <BrandLogo compact />
+          <View style={{ width: 38 }} />
+        </View>
+
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          showsVerticalScrollIndicator={false}
         >
-          <View style={styles.topBar}>
-            <Pressable
-              onPress={() => navigation.goBack()}
-              style={styles.backBtn}
-              hitSlop={10}
-            >
-              <Ionicons name="arrow-back" size={22} color={COLORS.text} />
-            </Pressable>
-            <BrandLogo compact />
-            <View style={{ width: 38 }} />
+          <View style={styles.iconCircle}>
+            <MaterialCommunityIcons
+              name="account-check-outline"
+              size={38}
+              color={COLORS.goldLight}
+            />
           </View>
 
-          <ScrollView
-            contentContainerStyle={styles.scroll}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            <Text style={styles.heading}>
-              {mode === 'login' ? 'Welcome Back' : 'Create Account'}
-            </Text>
-            <Text style={styles.subheading}>
-              {mode === 'login'
-                ? 'Sign in to book doorstep detailing and track your live service status.'
-                : 'Register in seconds to schedule washes and manage your vehicle history.'}
-            </Text>
+          <Text style={styles.heading}>Customer Sign In</Text>
+          <Text style={styles.subheading}>
+            Continue with your Google account to book doorstep washes, save your address, and track every booking live across devices.
+          </Text>
 
-            {/* Segmented Mode Switcher */}
-            <View style={styles.switcher}>
-              <Pressable
-                onPress={() => switchMode('login')}
-                style={[styles.switchTab, mode === 'login' && styles.switchTabActive]}
-              >
-                <Text
-                  style={[
-                    styles.switchText,
-                    mode === 'login' && styles.switchTextActive,
-                  ]}
-                >
-                  Login
+          <View style={styles.card}>
+            {(error || authNotice) && (
+              <View style={styles.errorBox}>
+                <Ionicons name="alert-circle" size={18} color={COLORS.danger} />
+                <Text style={styles.errorText}>{error || authNotice}</Text>
+              </View>
+            )}
+
+            <GoldButton
+              title="Continue with Google"
+              onPress={handleGoogleLogin}
+              loading={submitting}
+              icon={
+                <Ionicons name="logo-google" size={18} color={COLORS.textOnGold} />
+              }
+            />
+
+            <View style={styles.benefits}>
+              <View style={styles.benefitRow}>
+                <Ionicons name="cloud-done-outline" size={16} color={COLORS.gold} />
+                <Text style={styles.benefitText}>
+                  Bookings sync instantly to our live team dashboard
                 </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => switchMode('register')}
-                style={[
-                  styles.switchTab,
-                  mode === 'register' && styles.switchTabActive,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.switchText,
-                    mode === 'register' && styles.switchTextActive,
-                  ]}
-                >
-                  Register
+              </View>
+              <View style={styles.benefitRow}>
+                <Ionicons name="shield-checkmark-outline" size={16} color={COLORS.gold} />
+                <Text style={styles.benefitText}>
+                  Secured by Google & Firebase Authentication
                 </Text>
-              </Pressable>
+              </View>
+              <View style={styles.benefitRow}>
+                <Ionicons name="time-outline" size={16} color={COLORS.gold} />
+                <Text style={styles.benefitText}>
+                  Live status tracking from Pending to Completed
+                </Text>
+              </View>
             </View>
 
-            <View style={styles.card}>
-              {formError && (
-                <View style={styles.bannerError}>
-                  <Ionicons name="alert-circle" size={18} color={COLORS.danger} />
-                  <Text style={styles.bannerErrorText}>{formError}</Text>
-                </View>
-              )}
-
-              {mode === 'login' ? (
-                <>
-                  <FormInput
-                    label="Mobile Number or Email"
-                    icon="person-outline"
-                    placeholder="9876543210 or you@example.com"
-                    value={identifier}
-                    onChangeText={setIdentifier}
-                    autoCapitalize="none"
-                    keyboardType="email-address"
-                    error={errors.identifier}
-                  />
-                  <FormInput
-                    label="Password"
-                    icon="lock-closed-outline"
-                    placeholder="Enter your password"
-                    value={password}
-                    onChangeText={setPassword}
-                    isPassword
-                    error={errors.password}
-                  />
-                  <GoldButton
-                    title="Sign In"
-                    onPress={handleLogin}
-                    loading={submitting}
-                    style={{ marginTop: 6 }}
-                  />
-                </>
-              ) : (
-                <>
-                  <FormInput
-                    label="Full Name"
-                    icon="person-outline"
-                    placeholder="e.g. Rohan Sharma"
-                    value={name}
-                    onChangeText={setName}
-                    autoCapitalize="words"
-                    error={errors.name}
-                  />
-                  <FormInput
-                    label="Mobile Number"
-                    icon="call-outline"
-                    placeholder="10-digit mobile number"
-                    value={mobile}
-                    onChangeText={setMobile}
-                    keyboardType="phone-pad"
-                    maxLength={13}
-                    error={errors.mobile}
-                  />
-                  <FormInput
-                    label="Email (Optional)"
-                    icon="mail-outline"
-                    placeholder="you@example.com"
-                    value={email}
-                    onChangeText={setEmail}
-                    autoCapitalize="none"
-                    keyboardType="email-address"
-                    error={errors.email}
-                  />
-                  <FormInput
-                    label="Default Address (Optional)"
-                    icon="location-outline"
-                    placeholder="Flat no., society, street, landmark"
-                    value={defaultAddress}
-                    onChangeText={setDefaultAddress}
-                    multiline
-                  />
-                  <FormInput
-                    label="Password"
-                    icon="lock-closed-outline"
-                    placeholder="Minimum 6 characters"
-                    value={password}
-                    onChangeText={setPassword}
-                    isPassword
-                    error={errors.password}
-                  />
-                  <FormInput
-                    label="Confirm Password"
-                    icon="shield-checkmark-outline"
-                    placeholder="Re-enter password"
-                    value={confirmPassword}
-                    onChangeText={setConfirmPassword}
-                    isPassword
-                    error={errors.confirmPassword}
-                  />
-                  <GoldButton
-                    title="Create Account"
-                    onPress={handleRegister}
-                    loading={submitting}
-                    style={{ marginTop: 6 }}
-                  />
-                </>
-              )}
-            </View>
-
-            {/* Separate Admin Portal Entry */}
-            <Pressable
-              onPress={() => navigation.navigate('AdminLogin')}
-              style={styles.adminEntry}
-            >
-              <Ionicons name="shield-outline" size={16} color={COLORS.gold} />
-              <Text style={styles.adminEntryText}>
-                Are you staff? Open <Text style={styles.adminLink}>Admin Portal</Text>
+            {Platform.OS === 'web' && (
+              <Text style={styles.popupNote}>
+                If the sign-in popup is blocked, open this link directly in Chrome or Safari.
               </Text>
-              <Ionicons name="chevron-forward" size={15} color={COLORS.gold} />
-            </Pressable>
-          </ScrollView>
-        </KeyboardAvoidingView>
+            )}
+          </View>
+
+          <Pressable
+            onPress={() => navigation.navigate('AdminLogin')}
+            style={styles.adminEntry}
+          >
+            <MaterialCommunityIcons name="shield-crown" size={18} color={COLORS.gold} />
+            <Text style={styles.adminEntryText}>
+              Owner / Staff? Open <Text style={styles.adminLink}>Admin Portal</Text>
+            </Text>
+            <Ionicons name="chevron-forward" size={15} color={COLORS.gold} />
+          </Pressable>
+        </ScrollView>
       </SafeAreaView>
     </LinearGradient>
   );
@@ -314,47 +153,34 @@ const styles = StyleSheet.create({
   },
   scroll: {
     paddingHorizontal: SPACING.lg,
+    paddingTop: 22,
     paddingBottom: 40,
-    paddingTop: 8,
+  },
+  iconCircle: {
+    width: 72,
+    height: 72,
+    borderRadius: 24,
+    backgroundColor: COLORS.goldMuted,
+    borderWidth: 1,
+    borderColor: COLORS.goldBorderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+    marginBottom: 16,
   },
   heading: {
     color: COLORS.text,
-    fontSize: 28,
+    fontSize: 27,
     fontWeight: '800',
-    letterSpacing: 0.3,
+    textAlign: 'center',
   },
   subheading: {
     color: COLORS.textSecondary,
-    fontSize: 14,
+    fontSize: 13.5,
     lineHeight: 20,
-    marginTop: 6,
-    marginBottom: 20,
-  },
-  switcher: {
-    flexDirection: 'row',
-    backgroundColor: COLORS.card,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: 4,
-    marginBottom: 18,
-  },
-  switchTab: {
-    flex: 1,
-    paddingVertical: 11,
-    borderRadius: RADIUS.sm,
-    alignItems: 'center',
-  },
-  switchTabActive: {
-    backgroundColor: COLORS.gold,
-  },
-  switchText: {
-    color: COLORS.textSecondary,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  switchTextActive: {
-    color: COLORS.textOnGold,
+    textAlign: 'center',
+    marginTop: 8,
+    marginBottom: 22,
   },
   card: {
     backgroundColor: COLORS.card,
@@ -363,9 +189,9 @@ const styles = StyleSheet.create({
     borderColor: COLORS.goldBorder,
     padding: SPACING.lg,
   },
-  bannerError: {
+  errorBox: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: 8,
     backgroundColor: COLORS.dangerBg,
     borderWidth: 1,
@@ -374,11 +200,32 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 14,
   },
-  bannerErrorText: {
+  errorText: {
     color: COLORS.danger,
-    fontSize: 13,
-    fontWeight: '500',
+    fontSize: 12.5,
+    lineHeight: 18,
     flex: 1,
+  },
+  benefits: {
+    marginTop: 18,
+    gap: 10,
+  },
+  benefitRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+  },
+  benefitText: {
+    color: COLORS.textSecondary,
+    fontSize: 12.5,
+    flex: 1,
+  },
+  popupNote: {
+    color: COLORS.textMuted,
+    fontSize: 11.5,
+    textAlign: 'center',
+    marginTop: 16,
+    lineHeight: 16,
   },
   adminEntry: {
     flexDirection: 'row',
