@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Animated,
+  ImageBackground,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -33,6 +34,8 @@ import { COLORS, GRADIENTS, RADIUS, SPACING, formatCurrency } from '../../theme/
 import { formatReadableDate } from '../../utils/schedule';
 import { OWNER_WHATSAPP_NUMBER, openWhatsApp } from '../../utils/whatsapp';
 
+const HERO_CAR_IMAGE = require('../../../assets/hero-car.jpg');
+
 type Props = CompositeScreenProps<
   BottomTabScreenProps<CustomerTabParamList, 'Home'>,
   NativeStackScreenProps<CustomerStackParamList>
@@ -59,8 +62,8 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
 
   useEffect(() => {
     Animated.parallel([
-      Animated.timing(fadeAnim, { toValue: 1, duration: 520, useNativeDriver: true }),
-      Animated.timing(slideAnim, { toValue: 0, duration: 520, useNativeDriver: true }),
+      Animated.timing(fadeAnim, { toValue: 1, duration: 540, useNativeDriver: true }),
+      Animated.timing(slideAnim, { toValue: 0, duration: 540, useNativeDriver: true }),
     ]).start();
   }, [fadeAnim, slideAnim]);
 
@@ -106,6 +109,8 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
     return Math.min(...services.map((s) => getServicePrice(s, v)));
   };
 
+  const lowestStarting = startingFor(selectedVehicle);
+
   return (
     <View style={styles.screen}>
       <SafeAreaView edges={['top']} style={styles.safeTop}>
@@ -126,6 +131,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
               onPress={() => navigation.navigate('CustomerAuth', { initialMode: 'login' })}
               style={styles.loginChip}
             >
+              <Ionicons name="person-outline" size={14} color={COLORS.goldLight} />
               <Text style={styles.loginChipText}>Sign In</Text>
             </Pressable>
           )}
@@ -147,59 +153,83 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
         <Animated.View
           style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}
         >
-          {/* Hero Banner */}
-          <LinearGradient
-            colors={['#241E0F', '#141310', '#0E0E0E']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.heroCard}
-          >
-            <View style={styles.heroPill}>
-              <MaterialCommunityIcons name="star-four-points" size={12} color={COLORS.goldLight} />
-              <Text style={styles.heroPillText}>PREMIUM DOORSTEP SERVICE</Text>
-            </View>
-            <Text style={styles.heroTitle}>
-              Showroom Shine,{'\n'}
-              <Text style={styles.heroTitleGold}>Right at Your Door.</Text>
-            </Text>
-            <Text style={styles.heroDesc}>
-              Trained detailing specialists arrive with eco-safe snow foam, microfiber towels, and wax protection.
-            </Text>
+          {/* Full-Bleed Luxury Studio Hero Card */}
+          <View style={styles.heroFrame}>
+            <ImageBackground
+              source={HERO_CAR_IMAGE}
+              resizeMode="cover"
+              style={styles.heroBg}
+              imageStyle={styles.heroBgImage}
+            >
+              <LinearGradient
+                colors={[
+                  'rgba(7,7,7,0.35)',
+                  'rgba(7,7,7,0.62)',
+                  'rgba(7,7,7,0.96)',
+                ]}
+                locations={[0, 0.48, 1]}
+                style={styles.heroOverlay}
+              >
+                <View style={styles.heroTopRow}>
+                  <View style={styles.heroPill}>
+                    <Ionicons name="sparkles" size={12} color={COLORS.goldBright} />
+                    <Text style={styles.heroPillText}>PREMIUM DOORSTEP STUDIO</Text>
+                  </View>
+                  {lowestStarting !== undefined && (
+                    <View style={styles.priceBadge}>
+                      <Text style={styles.priceBadgeText}>
+                        From {formatCurrency(lowestStarting)}
+                      </Text>
+                    </View>
+                  )}
+                </View>
 
-            <View style={styles.heroActions}>
-              <GoldButton
-                title="Book Doorstep Wash"
-                onPress={() =>
-                  navigation.navigate('Book', { preselectedVehicle: selectedVehicle })
-                }
-                icon={
-                  <MaterialCommunityIcons
-                    name="calendar-check"
-                    size={18}
-                    color={COLORS.textOnGold}
-                  />
-                }
-                style={{ flex: 1 }}
-              />
-            </View>
+                <View style={styles.heroContentBottom}>
+                  <Text style={styles.heroTitle}>
+                    Showroom Shine,{'\n'}
+                    <Text style={styles.heroTitleGold}>Right at Your Door.</Text>
+                  </Text>
+                  <Text style={styles.heroDesc}>
+                    Hand-finished foam wash, deep cabin detailing & carnauba wax delivered directly to your parking spot.
+                  </Text>
 
-            <View style={styles.trustRow}>
-              <View style={styles.trustItem}>
-                <Ionicons name="shield-checkmark" size={15} color={COLORS.gold} />
-                <Text style={styles.trustText}>Safe Chemicals</Text>
-              </View>
-              <View style={styles.trustDivider} />
-              <View style={styles.trustItem}>
-                <Ionicons name="time" size={15} color={COLORS.gold} />
-                <Text style={styles.trustText}>On-Time Arrival</Text>
-              </View>
-              <View style={styles.trustDivider} />
-              <View style={styles.trustItem}>
-                <Ionicons name="sparkles" size={15} color={COLORS.gold} />
-                <Text style={styles.trustText}>Pro Finish</Text>
-              </View>
-            </View>
-          </LinearGradient>
+                  <View style={styles.heroActions}>
+                    <GoldButton
+                      title="Book Doorstep Wash"
+                      onPress={() =>
+                        navigation.navigate('Book', { preselectedVehicle: selectedVehicle })
+                      }
+                      icon={
+                        <MaterialCommunityIcons
+                          name="calendar-check"
+                          size={18}
+                          color={COLORS.textOnGold}
+                        />
+                      }
+                      style={{ flex: 1 }}
+                    />
+                  </View>
+
+                  <View style={styles.trustRow}>
+                    <View style={styles.trustItem}>
+                      <Ionicons name="shield-checkmark" size={14} color={COLORS.goldLight} />
+                      <Text style={styles.trustText}>pH-Safe Foam</Text>
+                    </View>
+                    <View style={styles.trustDivider} />
+                    <View style={styles.trustItem}>
+                      <Ionicons name="time" size={14} color={COLORS.goldLight} />
+                      <Text style={styles.trustText}>On-Time Arrival</Text>
+                    </View>
+                    <View style={styles.trustDivider} />
+                    <View style={styles.trustItem}>
+                      <MaterialCommunityIcons name="shimmer" size={15} color={COLORS.goldLight} />
+                      <Text style={styles.trustText}>Gloss Finish</Text>
+                    </View>
+                  </View>
+                </View>
+              </LinearGradient>
+            </ImageBackground>
+          </View>
 
           {/* Active Booking Tracker Card */}
           {latestActive && (
@@ -212,7 +242,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
               <View style={styles.activeTop}>
                 <View>
                   <Text style={styles.activeEyebrow}>
-                    ACTIVE BOOKING {activeBookingCount > 1 ? `(${activeBookingCount})` : ''}
+                    LIVE BOOKING {activeBookingCount > 1 ? `(${activeBookingCount})` : ''}
                   </Text>
                   <Text style={styles.activeCode}>{latestActive.bookingCode}</Text>
                 </View>
@@ -235,7 +265,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           <View style={styles.sectionHeader}>
             <View>
               <Text style={styles.sectionTitle}>Select Your Vehicle</Text>
-              <Text style={styles.sectionSub}>Prices update live for your car type</Text>
+              <Text style={styles.sectionSub}>Prices update live for your car category</Text>
             </View>
           </View>
           <View style={styles.vehicleRow}>
@@ -251,43 +281,54 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
             ))}
           </View>
 
-          {/* Complete Care Summary Strip */}
+          {/* VIP Black-Card Complete Care Package Banner */}
           {services.length > 0 && (
             <LinearGradient
-              colors={GRADIENTS.goldSoft}
+              colors={['#231C0D', '#15120B', '#12100C']}
               start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.bundleStrip}
+              end={{ x: 1, y: 1 }}
+              style={styles.vipCard}
             >
-              <View style={{ flex: 1 }}>
-                <Text style={styles.bundleLabel}>ALL {services.length} SERVICES • {selectedVehicle.toUpperCase()}</Text>
-                <Text style={styles.bundlePrice}>{formatCurrency(fullPackageTotal)}</Text>
+              <View style={styles.vipTopRow}>
+                <View style={styles.vipBadge}>
+                  <MaterialCommunityIcons name="crown" size={13} color={COLORS.textOnGold} />
+                  <Text style={styles.vipBadgeText}>SIGNATURE PACKAGE</Text>
+                </View>
+                <Text style={styles.vipCount}>{services.length} Services</Text>
               </View>
-              <GoldButton
-                title="Customize"
-                variant="secondary"
-                size="sm"
-                onPress={() =>
-                  navigation.navigate('Book', { preselectedVehicle: selectedVehicle })
-                }
-              />
+              <View style={styles.vipBottomRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.vipSub}>Complete Care • {selectedVehicle}</Text>
+                  <Text style={styles.vipPrice}>{formatCurrency(fullPackageTotal)}</Text>
+                </View>
+                <GoldButton
+                  title="Customize"
+                  variant="secondary"
+                  size="sm"
+                  onPress={() =>
+                    navigation.navigate('Book', { preselectedVehicle: selectedVehicle })
+                  }
+                />
+              </View>
             </LinearGradient>
           )}
 
           {/* Services Menu */}
           <View style={styles.sectionHeader}>
             <View>
-              <Text style={styles.sectionTitle}>Our Services</Text>
+              <Text style={styles.sectionTitle}>Detailing Menu</Text>
               <Text style={styles.sectionSub}>
-                Showing pricing for <Text style={styles.goldInline}>{selectedVehicle}</Text>
+                Live pricing for <Text style={styles.goldInline}>{selectedVehicle}</Text>
               </Text>
             </View>
             <Pressable
               onPress={() =>
                 navigation.navigate('Book', { preselectedVehicle: selectedVehicle })
               }
+              style={styles.seeAllPill}
             >
               <Text style={styles.seeAll}>Book now</Text>
+              <Ionicons name="arrow-forward" size={13} color={COLORS.goldLight} />
             </Pressable>
           </View>
 
@@ -304,6 +345,36 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
               }
             />
           ))}
+
+          {/* Luxury 3-Step Experience Strip */}
+          <View style={styles.stepsCard}>
+            <Text style={styles.stepsEyebrow}>THE DYNAMO EXPERIENCE</Text>
+            <View style={styles.stepsRow}>
+              <View style={styles.stepCol}>
+                <View style={styles.stepIconWrap}>
+                  <Ionicons name="car-sport-outline" size={18} color={COLORS.goldLight} />
+                </View>
+                <Text style={styles.stepTitle}>1. Select</Text>
+                <Text style={styles.stepDesc}>Pick car & slot</Text>
+              </View>
+              <View style={styles.stepConnector} />
+              <View style={styles.stepCol}>
+                <View style={styles.stepIconWrap}>
+                  <MaterialCommunityIcons name="car-wash" size={19} color={COLORS.goldLight} />
+                </View>
+                <Text style={styles.stepTitle}>2. We Detail</Text>
+                <Text style={styles.stepDesc}>At your doorstep</Text>
+              </View>
+              <View style={styles.stepConnector} />
+              <View style={styles.stepCol}>
+                <View style={styles.stepIconWrap}>
+                  <Ionicons name="sparkles-outline" size={18} color={COLORS.goldLight} />
+                </View>
+                <Text style={styles.stepTitle}>3. Shine</Text>
+                <Text style={styles.stepDesc}>Showroom finish</Text>
+              </View>
+            </View>
+          </View>
         </Animated.View>
       </ScrollView>
 
@@ -315,27 +386,10 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
             'Hello DYNAMO DETAILING! I want to book a doorstep car wash.'
           )
         }
-        style={{
-          position: 'absolute',
-          right: 18,
-          bottom: 18,
-          width: 56,
-          height: 56,
-          borderRadius: 28,
-          backgroundColor: '#1E9E52',
-          alignItems: 'center',
-          justifyContent: 'center',
-          shadowColor: '#000',
-          shadowOpacity: 0.45,
-          shadowRadius: 10,
-          shadowOffset: { width: 0, height: 5 },
-          elevation: 8,
-          borderWidth: 1.5,
-          borderColor: 'rgba(255,255,255,0.22)',
-        }}
+        style={styles.waFab}
         accessibilityLabel="Chat on WhatsApp"
       >
-        <Ionicons name="logo-whatsapp" size={30} color="#FFFFFF" />
+        <Ionicons name="logo-whatsapp" size={28} color="#FFFFFF" />
       </Pressable>
     </View>
   );
@@ -347,19 +401,22 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.bg,
   },
   safeTop: {
-    backgroundColor: COLORS.bg,
+    backgroundColor: 'rgba(7, 7, 7, 0.96)',
     borderBottomWidth: 1,
-    borderBottomColor: '#181816',
+    borderBottomColor: 'rgba(212, 175, 55, 0.14)',
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: SPACING.lg,
-    paddingVertical: 12,
+    paddingVertical: 11,
   },
   loginChip: {
-    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 13,
     paddingVertical: 7,
     borderRadius: RADIUS.pill,
     borderWidth: 1,
@@ -381,7 +438,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card,
     borderWidth: 1,
     borderColor: COLORS.goldBorder,
-    maxWidth: 130,
+    maxWidth: 135,
   },
   profileChipText: {
     color: COLORS.text,
@@ -390,61 +447,104 @@ const styles = StyleSheet.create({
   },
   scroll: {
     paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.lg,
-    paddingBottom: 32,
+    paddingTop: SPACING.md,
+    paddingBottom: 92,
   },
-  heroCard: {
+  heroFrame: {
     borderRadius: RADIUS.xl,
     borderWidth: 1,
     borderColor: COLORS.goldBorderStrong,
-    padding: SPACING.xl,
+    overflow: 'hidden',
     marginBottom: 18,
+    backgroundColor: '#090908',
+    shadowColor: COLORS.gold,
+    shadowOpacity: 0.18,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 10,
+  },
+  heroBg: {
+    width: '100%',
+    minHeight: 330,
+  },
+  heroBgImage: {
+    width: '100%',
+    height: '100%',
+  },
+  heroOverlay: {
+    flex: 1,
+    justifyContent: 'space-between',
+    padding: SPACING.lg,
+    paddingTop: 16,
+    paddingBottom: 18,
+  },
+  heroTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
   },
   heroPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    alignSelf: 'flex-start',
-    backgroundColor: COLORS.goldMuted,
+    backgroundColor: 'rgba(10, 9, 7, 0.72)',
+    borderWidth: 1,
+    borderColor: COLORS.goldBorderStrong,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: RADIUS.pill,
-    marginBottom: 14,
   },
   heroPillText: {
-    color: COLORS.goldLight,
-    fontSize: 10.5,
+    color: COLORS.goldBright,
+    fontSize: 9.5,
     fontWeight: '800',
-    letterSpacing: 1.2,
+    letterSpacing: 1.3,
+  },
+  priceBadge: {
+    backgroundColor: 'rgba(212, 175, 55, 0.2)',
+    borderWidth: 1,
+    borderColor: COLORS.goldBorder,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADIUS.pill,
+  },
+  priceBadgeText: {
+    color: COLORS.goldLight,
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  heroContentBottom: {
+    marginTop: 72,
   },
   heroTitle: {
     color: COLORS.text,
-    fontSize: 28,
+    fontSize: 29,
     lineHeight: 34,
     fontWeight: '800',
     letterSpacing: 0.2,
   },
   heroTitleGold: {
-    color: COLORS.gold,
+    color: COLORS.goldLight,
   },
   heroDesc: {
-    color: COLORS.textSecondary,
-    fontSize: 13.5,
-    lineHeight: 20,
-    marginTop: 10,
+    color: '#CFCAC0',
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 8,
   },
   heroActions: {
     flexDirection: 'row',
-    marginTop: 18,
+    marginTop: 16,
   },
   trustRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 18,
-    paddingTop: 14,
+    marginTop: 14,
+    paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(212, 175, 55, 0.16)',
+    borderTopColor: 'rgba(212, 175, 55, 0.2)',
   },
   trustItem: {
     flexDirection: 'row',
@@ -452,17 +552,17 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   trustText: {
-    color: COLORS.textSecondary,
-    fontSize: 11.5,
+    color: '#DDD7C8',
+    fontSize: 11,
     fontWeight: '600',
   },
   trustDivider: {
     width: 1,
-    height: 14,
-    backgroundColor: COLORS.borderLight,
+    height: 12,
+    backgroundColor: 'rgba(212, 175, 55, 0.28)',
   },
   activeCard: {
-    backgroundColor: '#19160E',
+    backgroundColor: '#18140C',
     borderRadius: RADIUS.lg,
     borderWidth: 1,
     borderColor: COLORS.goldBorderStrong,
@@ -515,7 +615,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
-    marginTop: 8,
+    marginTop: 6,
     marginBottom: 12,
   },
   sectionTitle: {
@@ -526,16 +626,27 @@ const styles = StyleSheet.create({
   },
   sectionSub: {
     color: COLORS.textMuted,
-    fontSize: 12.5,
+    fontSize: 12,
     marginTop: 2,
   },
   goldInline: {
     color: COLORS.goldLight,
     fontWeight: '700',
   },
+  seeAllPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADIUS.pill,
+    backgroundColor: COLORS.goldMuted,
+    borderWidth: 1,
+    borderColor: COLORS.goldBorder,
+  },
   seeAll: {
     color: COLORS.goldLight,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
   },
   vehicleRow: {
@@ -543,39 +654,124 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 16,
   },
-  bundleStrip: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  vipCard: {
     borderRadius: RADIUS.lg,
     borderWidth: 1,
-    borderColor: COLORS.goldBorder,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    borderColor: COLORS.goldBorderStrong,
+    padding: 16,
     marginBottom: 18,
   },
-  bundleLabel: {
-    color: COLORS.goldLight,
-    fontSize: 10.5,
+  vipTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  vipBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: COLORS.gold,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: RADIUS.pill,
+  },
+  vipBadgeText: {
+    color: COLORS.textOnGold,
+    fontSize: 9.5,
     fontWeight: '800',
     letterSpacing: 1,
   },
-  bundlePrice: {
-    color: COLORS.text,
-    fontSize: 22,
-    fontWeight: '800',
-    marginTop: 2,
+  vipCount: {
+    color: COLORS.textSecondary,
+    fontSize: 11.5,
+    fontWeight: '700',
   },
-  footerAdmin: {
+  vipBottomRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    marginTop: 18,
-    paddingVertical: 10,
+    gap: 12,
   },
-  footerAdminText: {
-    color: COLORS.textMuted,
+  vipSub: {
+    color: COLORS.textSecondary,
     fontSize: 12,
     fontWeight: '600',
+  },
+  vipPrice: {
+    color: COLORS.goldBright,
+    fontSize: 24,
+    fontWeight: '800',
+    marginTop: 1,
+  },
+  stepsCard: {
+    backgroundColor: COLORS.card,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: COLORS.goldBorder,
+    padding: 16,
+    marginTop: 12,
+  },
+  stepsEyebrow: {
+    color: COLORS.gold,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.6,
+    textAlign: 'center',
+    marginBottom: 14,
+  },
+  stepsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  stepCol: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  stepIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.goldMuted,
+    borderWidth: 1,
+    borderColor: COLORS.goldBorderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 7,
+  },
+  stepTitle: {
+    color: COLORS.text,
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  stepDesc: {
+    color: COLORS.textMuted,
+    fontSize: 10.5,
+    marginTop: 2,
+    textAlign: 'center',
+  },
+  stepConnector: {
+    width: 16,
+    height: 1,
+    backgroundColor: COLORS.goldBorder,
+    marginBottom: 24,
+  },
+  waFab: {
+    position: 'absolute',
+    right: 18,
+    bottom: 18,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#1E9E52',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#1E9E52',
+    shadowOpacity: 0.48,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 9,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.28)',
   },
 });

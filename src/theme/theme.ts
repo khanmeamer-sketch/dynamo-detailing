@@ -1,29 +1,29 @@
 export const COLORS = {
   // Core obsidian & charcoal surfaces
-  bg: '#0A0A0A',
-  bgElevated: '#121212',
-  card: '#181818',
-  cardSoft: '#1F1E1A',
-  inputBg: '#141414',
+  bg: '#070707',
+  bgElevated: '#0F0E0B',
+  card: '#141310',
+  cardSoft: '#1B1914',
+  inputBg: '#11100D',
 
-  // Metallic gold palette
+  // Metallic champagne gold palette
   gold: '#D4AF37',
-  goldLight: '#F3D77A',
-  goldBright: '#F8E39A',
-  goldDeep: '#9B7A1E',
-  goldMuted: 'rgba(212, 175, 55, 0.14)',
-  goldBorder: 'rgba(212, 175, 55, 0.28)',
-  goldBorderStrong: 'rgba(212, 175, 55, 0.65)',
+  goldLight: '#F4DA84',
+  goldBright: '#FAE8AE',
+  goldDeep: '#967418',
+  goldMuted: 'rgba(212, 175, 55, 0.13)',
+  goldBorder: 'rgba(212, 175, 55, 0.26)',
+  goldBorderStrong: 'rgba(232, 198, 92, 0.62)',
 
   // Typography
-  text: '#F7F5EE',
-  textSecondary: '#B0AC9E',
-  textMuted: '#767267',
-  textOnGold: '#0B0B0B',
+  text: '#FAF7F0',
+  textSecondary: '#B5B0A1',
+  textMuted: '#787366',
+  textOnGold: '#090806',
 
   // Hairlines & borders
-  border: '#262522',
-  borderLight: '#33312B',
+  border: '#24221D',
+  borderLight: '#343129',
 
   // Semantic colors
   success: '#34C759',
@@ -38,15 +38,15 @@ export const COLORS = {
   neutralBg: 'rgba(142, 142, 147, 0.16)',
 
   // Overlay
-  overlay: 'rgba(0, 0, 0, 0.72)',
+  overlay: 'rgba(0, 0, 0, 0.78)',
 } as const;
 
 export const GRADIENTS = {
-  gold: ['#F3D77A', '#D4AF37', '#A88420'] as const,
-  goldSoft: ['rgba(212, 175, 55, 0.22)', 'rgba(212, 175, 55, 0.04)'] as const,
-  hero: ['#1D1910', '#111111', '#0A0A0A'] as const,
-  cardDark: ['#1D1C18', '#141414'] as const,
-  adminHero: ['#18130B', '#0F0F0F', '#0A0A0A'] as const,
+  gold: ['#FAE8AE', '#D4AF37', '#9F7B1A'] as const,
+  goldSoft: ['rgba(212, 175, 55, 0.24)', 'rgba(212, 175, 55, 0.05)'] as const,
+  hero: ['#18140B', '#0D0C09', '#070707'] as const,
+  cardDark: ['#1A1813', '#11100D'] as const,
+  adminHero: ['#161209', '#0C0B08', '#070707'] as const,
 };
 
 export const SPACING = {
