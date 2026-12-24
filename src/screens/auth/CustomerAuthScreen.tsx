@@ -66,9 +66,9 @@ export const CustomerAuthScreen: React.FC<Props> = ({ navigation }) => {
             />
           </View>
 
-          <Text style={styles.heading}>Customer Sign In</Text>
+          <Text style={styles.heading}>Sign In / Sign Up</Text>
           <Text style={styles.subheading}>
-            Continue with your Google account to book doorstep washes, save your address, and track every booking live across devices.
+            Use your Google account to create your account or sign in — book doorstep washes and track every order live.
           </Text>
 
           <View style={styles.card}>
@@ -80,7 +80,7 @@ export const CustomerAuthScreen: React.FC<Props> = ({ navigation }) => {
             )}
 
             <GoldButton
-              title="Continue with Google"
+              title="Sign In / Sign Up with Google"
               onPress={handleGoogleLogin}
               loading={submitting}
               icon={

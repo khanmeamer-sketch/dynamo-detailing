@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Alert,
   Animated,
   ImageBackground,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -42,7 +44,7 @@ type Props = CompositeScreenProps<
 >;
 
 export const HomeScreen: React.FC<Props> = ({ navigation }) => {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const [selectedVehicle, setSelectedVehicle] = useState<VehicleType>('Sedan');
   const [services, setServices] = useState<Service[]>([]);
   const [activeBookingCount, setActiveBookingCount] = useState(0);
@@ -117,22 +119,49 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
         <View style={styles.header}>
           <BrandLogo compact />
           {user && user.role === 'customer' ? (
-            <Pressable
-              onPress={() => navigation.navigate('Profile')}
-              style={styles.profileChip}
-            >
-              <Ionicons name="person-circle" size={20} color={COLORS.gold} />
-              <Text style={styles.profileChipText} numberOfLines={1}>
-                {user.name.split(' ')[0]}
-              </Text>
-            </Pressable>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+              <Pressable
+                onPress={() => navigation.navigate('Profile')}
+                style={styles.profileChip}
+              >
+                <Ionicons name="person-circle" size={19} color={COLORS.gold} />
+                <Text style={styles.profileChipText} numberOfLines={1}>
+                  {user.name.split(' ')[0]}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+                    if (window.confirm('Sign out of your account?')) {
+                      logout();
+                    }
+                  } else {
+                    Alert.alert('Log Out', 'Are you sure you want to log out?', [
+                      { text: 'Cancel', style: 'cancel' },
+                      { text: 'Log Out', style: 'destructive', onPress: logout },
+                    ]);
+                  }
+                }}
+                style={[
+                  styles.loginChip,
+                  {
+                    backgroundColor: COLORS.dangerBg,
+                    borderColor: 'rgba(255, 90, 95, 0.45)',
+                    paddingHorizontal: 9,
+                  },
+                ]}
+                accessibilityLabel="Log Out"
+              >
+                <Ionicons name="log-out-outline" size={16} color={COLORS.danger} />
+              </Pressable>
+            </View>
           ) : (
             <Pressable
-              onPress={() => navigation.navigate('CustomerAuth', { initialMode: 'login' })}
+              onPress={() => navigation.navigate('CustomerAuth', { initialMode: 'register' })}
               style={styles.loginChip}
             >
-              <Ionicons name="person-outline" size={14} color={COLORS.goldLight} />
-              <Text style={styles.loginChipText}>Sign In</Text>
+              <Ionicons name="person-add-outline" size={13} color={COLORS.goldLight} />
+              <Text style={styles.loginChipText}>Sign In / Sign Up</Text>
             </Pressable>
           )}
         </View>

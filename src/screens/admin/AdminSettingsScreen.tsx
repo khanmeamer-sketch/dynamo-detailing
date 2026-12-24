@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
@@ -21,12 +21,18 @@ export const AdminSettingsScreen: React.FC = () => {
   );
 
   const handleLogout = () => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      if (window.confirm('Sign out of the Admin Panel?')) {
+        logout();
+      }
+      return;
+    }
     Alert.alert(
-      'Exit Admin Panel',
+      'Log Out',
       'Sign out of the administrator account and return to the customer app?',
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Sign Out', style: 'destructive', onPress: logout },
+        { text: 'Log Out', style: 'destructive', onPress: logout },
       ]
     );
   };

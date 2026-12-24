@@ -3,6 +3,7 @@ import {
   Alert,
   FlatList,
   Modal,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -14,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Booking, BookingStatus, DashboardStats } from '../../types';
+import { useAuth } from '../../context/AuthContext';
 import {
   getAllBookings,
   subscribeAllBookings,
@@ -58,6 +60,7 @@ const ADMIN_EDITABLE_STATUSES: BookingStatus[] = [
 ];
 
 export const AdminBookingsScreen: React.FC = () => {
+  const { logout } = useAuth();
   const [allBookings, setAllBookings] = useState<Booking[]>([]);
   const [filter, setFilter] = useState<BookingStatus | 'All'>('All');
   const [refreshing, setRefreshing] = useState(false);
@@ -221,9 +224,36 @@ export const AdminBookingsScreen: React.FC = () => {
               </Text>
             </Pressable>
             <View style={styles.revenueBadge}>
-              <Text style={styles.revenueLabel}>COMPLETED REV.</Text>
+              <Text style={styles.revenueLabel}>REV.</Text>
               <Text style={styles.revenueVal}>{formatCurrency(stats.totalRevenue)}</Text>
             </View>
+            <Pressable
+              onPress={() => {
+                if (Platform.OS === 'web' && typeof window !== 'undefined') {
+                  if (window.confirm('Sign out of the Admin Panel?')) {
+                    logout();
+                  }
+                } else {
+                  Alert.alert('Log Out', 'Sign out of the Admin Panel?', [
+                    { text: 'Cancel', style: 'cancel' },
+                    { text: 'Log Out', style: 'destructive', onPress: logout },
+                  ]);
+                }
+              }}
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: RADIUS.md,
+                backgroundColor: COLORS.dangerBg,
+                borderWidth: 1,
+                borderColor: 'rgba(255, 90, 95, 0.45)',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+              accessibilityLabel="Log Out"
+            >
+              <Ionicons name="log-out-outline" size={18} color={COLORS.danger} />
+            </Pressable>
           </View>
         </View>
 

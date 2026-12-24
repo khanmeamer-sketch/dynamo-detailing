@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import {
   Alert,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -76,16 +77,43 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const handleLogout = () => {
-    Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      if (window.confirm('Are you sure you want to log out?')) {
+        logout();
+      }
+      return;
+    }
+    Alert.alert('Log Out', 'Are you sure you want to log out?', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign Out', style: 'destructive', onPress: logout },
+      { text: 'Log Out', style: 'destructive', onPress: logout },
     ]);
   };
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
-      <View style={styles.header}>
+      <View style={[styles.header, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
         <Text style={styles.title}>Profile</Text>
+        {user && user.role === 'customer' && (
+          <Pressable
+            onPress={handleLogout}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 5,
+              paddingHorizontal: 11,
+              paddingVertical: 7,
+              borderRadius: RADIUS.pill,
+              backgroundColor: COLORS.dangerBg,
+              borderWidth: 1,
+              borderColor: 'rgba(255, 90, 95, 0.45)',
+            }}
+          >
+            <Ionicons name="log-out-outline" size={15} color={COLORS.danger} />
+            <Text style={{ color: COLORS.danger, fontSize: 12, fontWeight: '700' }}>
+              Log Out
+            </Text>
+          </Pressable>
+        )}
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
@@ -99,8 +127,8 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
               Sign in or create an account to manage bookings, saved addresses, and live service tracking.
             </Text>
             <GoldButton
-              title="Login / Register"
-              onPress={() => navigation.navigate('CustomerAuth', { initialMode: 'login' })}
+              title="Sign In / Sign Up"
+              onPress={() => navigation.navigate('CustomerAuth', { initialMode: 'register' })}
               style={{ width: '100%', marginTop: 16 }}
             />
           </View>
