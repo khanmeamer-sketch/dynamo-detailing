@@ -1,11 +1,9 @@
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import {
-  ConfirmationResult,
   GoogleAuthProvider,
-  RecaptchaVerifier,
   onAuthStateChanged,
-  signInWithPhoneNumber,
+  signInAnonymously,
   signInWithPopup,
   signOut,
 } from 'firebase/auth';
@@ -15,7 +13,7 @@ import {
   seedDefaultServicesIfNeeded,
   updateUserProfile as dbUpdateUserProfile,
 } from '../database/db';
-import { normalizeMobile } from '../utils/validation';
+import { normalizeMobile, validateMobile, validateName } from '../utils/validation';
 import { User } from '../types';
 
 interface AuthContextValue {
@@ -24,9 +22,7 @@ interface AuthContextValue {
   isReady: boolean;
   initError: string | null;
   authNotice: string | null;
-  sendPhoneOtp: (mobile10: string, containerId?: string) => Promise<void>;
-  verifyPhoneOtp: (otpCode: string, displayName?: string) => Promise<User>;
-  clearPhoneOtp: () => void;
+  signInWithMobileOnly: (name: string, mobile10: string) => Promise<User>;
   signInWithGoogle: () => Promise<User>;
   signInAsAdminWithGoogle: () => Promise<User>;
   updateProfile: (updates: {
@@ -46,9 +42,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isReady, setIsReady] = useState(false);
   const [initError, setInitError] = useState<string | null>(null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
-
-  const confirmationRef = useRef<ConfirmationResult | null>(null);
-  const recaptchaRef = useRef<RecaptchaVerifier | null>(null);
 
   useEffect(() => {
     // Normalize 127.0.0.1 to localhost on web so Firebase Auth redirect works
@@ -94,151 +87,53 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     );
 
-    return () => {
-      unsub();
-      if (recaptchaRef.current) {
-        try {
-          recaptchaRef.current.clear();
-        } catch {
-          // Ignore cleanup errors
-        }
-        recaptchaRef.current = null;
-      }
-    };
+    return () => unsub();
   }, []);
 
-  const clearPhoneOtp = useCallback(() => {
-    confirmationRef.current = null;
-    if (recaptchaRef.current) {
-      try {
-        recaptchaRef.current.clear();
-      } catch {
-        // Ignore
-      }
-      recaptchaRef.current = null;
-    }
-  }, []);
-
-  const sendPhoneOtp = useCallback(
-    async (mobile10: string, containerId = 'recaptcha-container'): Promise<void> => {
+  const signInWithMobileOnly = useCallback(
+    async (name: string, mobile10: string): Promise<User> => {
       setAuthNotice(null);
-      if (Platform.OS !== 'web' || typeof window === 'undefined') {
-        throw new Error(
-          'Open the live DYNAMO DETAILING website in your phone browser to sign in with mobile OTP.'
-        );
-      }
+      const nameErr = validateName(name);
+      if (nameErr) throw new Error(nameErr);
 
-      const cleaned = normalizeMobile(mobile10);
-      if (!/^\d{10}$/.test(cleaned)) {
-        throw new Error('Please enter a valid 10-digit mobile number.');
-      }
+      const mobileErr = validateMobile(mobile10);
+      if (mobileErr) throw new Error(mobileErr);
 
-      // Ensure container exists in DOM
-      let containerEl = document.getElementById(containerId);
-      if (!containerEl) {
-        containerEl = document.createElement('div');
-        containerEl.id = containerId;
-        document.body.appendChild(containerEl);
-      }
-
-      // Reset previous verifier if re-sending OTP
-      if (recaptchaRef.current) {
-        try {
-          recaptchaRef.current.clear();
-        } catch {
-          // Ignore
-        }
-        recaptchaRef.current = null;
-      }
+      const cleanName = name.trim();
+      const cleanMobile = normalizeMobile(mobile10);
 
       try {
-        const verifier = new RecaptchaVerifier(firebaseAuth, containerId, {
-          size: 'invisible',
-        });
-        recaptchaRef.current = verifier;
-        const fullPhone = `+91${cleaned}`;
-        const result = await signInWithPhoneNumber(firebaseAuth, fullPhone, verifier);
-        confirmationRef.current = result;
-      } catch (err: unknown) {
-        if (recaptchaRef.current) {
-          try {
-            recaptchaRef.current.clear();
-          } catch {
-            // Ignore
-          }
-          recaptchaRef.current = null;
+        if (!firebaseAuth.currentUser) {
+          await signInAnonymously(firebaseAuth);
         }
+
+        let profile = await ensureUserProfile();
+        if (!profile) {
+          throw new Error('Could not create your profile in the cloud database.');
+        }
+
+        profile = await dbUpdateUserProfile(profile.id, {
+          name: cleanName,
+          mobile: cleanMobile,
+          defaultAddress: profile.defaultAddress,
+        });
+
+        setUser(profile);
+        return profile;
+      } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);
         if (
           msg.includes('operation-not-allowed') ||
-          msg.includes('CONFIGURATION_NOT_FOUND')
+          msg.includes('admin-restricted-operation')
         ) {
           throw new Error(
-            'Phone OTP sign-in is not enabled yet in Firebase Console. Please enable Phone under Authentication → Sign-in method, or use Google Sign-In below.'
+            'Mobile-only login requires Anonymous sign-in to be turned ON in Firebase Console (Authentication → Sign-in method → Anonymous → Enable). You can also use Continue with Google below.'
           );
-        }
-        if (msg.includes('billing-not-enabled')) {
-          throw new Error(
-            'Live SMS OTP requires Blaze billing in Firebase Console. You can sign in instantly with Google below.'
-          );
-        }
-        if (msg.includes('too-many-requests')) {
-          throw new Error('Too many OTP requests. Please wait a minute and try again.');
-        }
-        if (msg.includes('invalid-phone-number')) {
-          throw new Error('Invalid mobile number format. Enter a 10-digit Indian number.');
         }
         throw new Error(msg);
       }
     },
     []
-  );
-
-  const verifyPhoneOtp = useCallback(
-    async (otpCode: string, displayName?: string): Promise<User> => {
-      if (!confirmationRef.current) {
-        throw new Error('OTP session expired. Please request a new OTP.');
-      }
-      const code = otpCode.replace(/\D/g, '');
-      if (code.length !== 6) {
-        throw new Error('Please enter the 6-digit OTP sent to your phone.');
-      }
-
-      try {
-        const cred = await confirmationRef.current.confirm(code);
-        let profile = await ensureUserProfile();
-        if (!profile) {
-          throw new Error('Could not save your profile to the cloud database.');
-        }
-
-        const trimmedName = displayName?.trim();
-        const phoneDigits = cred.user.phoneNumber
-          ? normalizeMobile(cred.user.phoneNumber)
-          : profile.mobile;
-
-        if (trimmedName && trimmedName.length >= 2) {
-          profile = await dbUpdateUserProfile(profile.id, {
-            name: trimmedName,
-            mobile: phoneDigits,
-            defaultAddress: profile.defaultAddress,
-          });
-        }
-
-        clearPhoneOtp();
-        setUser(profile);
-        return profile;
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : String(err);
-        if (msg.includes('invalid-verification-code')) {
-          throw new Error('Incorrect OTP code. Please check the SMS and try again.');
-        }
-        if (msg.includes('code-expired')) {
-          throw new Error('OTP expired. Please request a new OTP.');
-        }
-        throw new Error(msg);
-      }
-    },
-    [clearPhoneOtp]
   );
 
   const performGoogleSignIn = useCallback(async (requireAdmin: boolean): Promise<User> => {
@@ -312,11 +207,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   const logout = useCallback(async () => {
-    clearPhoneOtp();
     await signOut(firebaseAuth);
     setUser(null);
     setAuthNotice(null);
-  }, [clearPhoneOtp]);
+  }, []);
 
   const refreshSession = useCallback(async () => {
     const profile = await ensureUserProfile();
@@ -331,9 +225,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isReady,
         initError,
         authNotice,
-        sendPhoneOtp,
-        verifyPhoneOtp,
-        clearPhoneOtp,
+        signInWithMobileOnly,
         signInWithGoogle,
         signInAsAdminWithGoogle,
         updateProfile,

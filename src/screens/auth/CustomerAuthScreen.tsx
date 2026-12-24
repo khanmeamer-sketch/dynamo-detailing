@@ -18,24 +18,26 @@ import { BrandLogo } from '../../components/BrandLogo';
 import { FormInput } from '../../components/FormInput';
 import { GoldButton } from '../../components/GoldButton';
 import { COLORS, FONTS, GRADIENTS, RADIUS, SPACING } from '../../theme/theme';
-import { validateMobile } from '../../utils/validation';
+import { validateMobile, validateName } from '../../utils/validation';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'CustomerAuth'>;
 
 export const CustomerAuthScreen: React.FC<Props> = ({ navigation }) => {
-  const { sendPhoneOtp, verifyPhoneOtp, clearPhoneOtp, signInWithGoogle, authNotice } =
-    useAuth();
+  const { signInWithMobileOnly, signInWithGoogle, authNotice } = useAuth();
 
-  const [step, setStep] = useState<'phone' | 'otp'>('phone');
   const [name, setName] = useState('');
   const [mobile, setMobile] = useState('');
-  const [otp, setOtp] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSendOtp = async () => {
+  const handleMobileContinue = async () => {
     setError(null);
+    const nameErr = validateName(name);
+    if (nameErr) {
+      setError(nameErr);
+      return;
+    }
     const mobileErr = validateMobile(mobile);
     if (mobileErr) {
       setError(mobileErr);
@@ -44,40 +46,15 @@ export const CustomerAuthScreen: React.FC<Props> = ({ navigation }) => {
 
     try {
       setSubmitting(true);
-      await sendPhoneOtp(mobile, 'recaptcha-container');
-      setStep('otp');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to send OTP.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleVerifyOtp = async () => {
-    setError(null);
-    if (otp.replace(/\D/g, '').length !== 6) {
-      setError('Enter the 6-digit OTP received on your mobile.');
-      return;
-    }
-
-    try {
-      setSubmitting(true);
-      await verifyPhoneOtp(otp, name);
+      await signInWithMobileOnly(name, mobile);
       if (navigation.canGoBack()) {
         navigation.goBack();
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Invalid OTP.');
+      setError(err instanceof Error ? err.message : 'Unable to sign in.');
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const handleChangeNumber = () => {
-    clearPhoneOtp();
-    setOtp('');
-    setError(null);
-    setStep('phone');
   };
 
   const handleGoogleLogin = async () => {
@@ -121,19 +98,15 @@ export const CustomerAuthScreen: React.FC<Props> = ({ navigation }) => {
           >
             <View style={styles.iconCircle}>
               <Ionicons
-                name={step === 'phone' ? 'phone-portrait-outline' : 'shield-checkmark-outline'}
-                size={34}
+                name="call-outline"
+                size={32}
                 color={COLORS.goldLight}
               />
             </View>
 
-            <Text style={styles.heading}>
-              {step === 'phone' ? 'Sign In / Sign Up' : 'Verify Mobile OTP'}
-            </Text>
+            <Text style={styles.heading}>Sign In / Sign Up</Text>
             <Text style={styles.subheading}>
-              {step === 'phone'
-                ? 'Enter your mobile number to receive a 6-digit OTP and access your doorstep wash bookings.'
-                : `Enter the 6-digit verification code sent to +91 ${mobile.replace(/\D/g, '')}.`}
+              Enter your name and 10-digit mobile number to book doorstep car detailing instantly — no OTP or email needed.
             </Text>
 
             <View style={styles.card}>
@@ -144,78 +117,41 @@ export const CustomerAuthScreen: React.FC<Props> = ({ navigation }) => {
                 </View>
               )}
 
-              {step === 'phone' ? (
-                <>
-                  <FormInput
-                    label="Full Name (For New Customers)"
-                    icon="person-outline"
-                    placeholder="e.g. Rahul Sharma"
-                    value={name}
-                    onChangeText={setName}
-                    autoCapitalize="words"
-                  />
-                  <FormInput
-                    label="Mobile Number (+91) *"
-                    icon="call-outline"
-                    placeholder="10-digit mobile number"
-                    value={mobile}
-                    onChangeText={(val) => setMobile(val.replace(/[^\d]/g, '').slice(0, 10))}
-                    keyboardType="phone-pad"
-                    maxLength={10}
-                  />
+              <FormInput
+                label="Full Name *"
+                icon="person-outline"
+                placeholder="e.g. Rahul Sharma"
+                value={name}
+                onChangeText={setName}
+                autoCapitalize="words"
+              />
+              <FormInput
+                label="Mobile Number (+91) *"
+                icon="call-outline"
+                placeholder="10-digit mobile number"
+                value={mobile}
+                onChangeText={(val) =>
+                  setMobile(val.replace(/[^\d]/g, '').slice(0, 10))
+                }
+                keyboardType="phone-pad"
+                maxLength={10}
+              />
 
-                  <GoldButton
-                    title="Send OTP"
-                    onPress={handleSendOtp}
-                    loading={submitting}
-                    icon={
-                      <Ionicons
-                        name="chatbox-ellipses-outline"
-                        size={18}
-                        color={COLORS.textOnGold}
-                      />
-                    }
-                    style={{ marginTop: 4 }}
+              <GoldButton
+                title="Continue"
+                onPress={handleMobileContinue}
+                loading={submitting}
+                icon={
+                  <Ionicons
+                    name="arrow-forward-circle-outline"
+                    size={19}
+                    color={COLORS.textOnGold}
                   />
-                </>
-              ) : (
-                <>
-                  <FormInput
-                    label="6-Digit OTP *"
-                    icon="keypad-outline"
-                    placeholder="Enter 6-digit OTP"
-                    value={otp}
-                    onChangeText={(val) => setOtp(val.replace(/[^\d]/g, '').slice(0, 6))}
-                    keyboardType="number-pad"
-                    maxLength={6}
-                  />
+                }
+                style={{ marginTop: 4 }}
+              />
 
-                  <GoldButton
-                    title="Verify & Continue"
-                    onPress={handleVerifyOtp}
-                    loading={submitting}
-                    icon={
-                      <Ionicons
-                        name="checkmark-circle-outline"
-                        size={18}
-                        color={COLORS.textOnGold}
-                      />
-                    }
-                    style={{ marginTop: 4 }}
-                  />
-
-                  <View style={styles.otpActions}>
-                    <Pressable onPress={handleChangeNumber} hitSlop={8}>
-                      <Text style={styles.otpLink}>Change Number</Text>
-                    </Pressable>
-                    <Pressable onPress={handleSendOtp} hitSlop={8} disabled={submitting}>
-                      <Text style={styles.otpLink}>Resend OTP</Text>
-                    </Pressable>
-                  </View>
-                </>
-              )}
-
-              {/* Subtle Google Sign-In fallback (keeps owner login & alternate option working) */}
+              {/* Subtle Google Sign-In option (keeps owner login working seamlessly) */}
               <View style={styles.dividerRow}>
                 <View style={styles.dividerLine} />
                 <Text style={styles.dividerText}>OR</Text>
@@ -234,15 +170,15 @@ export const CustomerAuthScreen: React.FC<Props> = ({ navigation }) => {
 
               <View style={styles.benefits}>
                 <View style={styles.benefitRow}>
-                  <Ionicons name="cloud-done-outline" size={15} color={COLORS.gold} />
+                  <Ionicons name="flash-outline" size={15} color={COLORS.gold} />
                   <Text style={styles.benefitText}>
-                    Live order updates synced across your devices
+                    Instant access — no OTP or password required
                   </Text>
                 </View>
                 <View style={styles.benefitRow}>
-                  <Ionicons name="shield-checkmark-outline" size={15} color={COLORS.gold} />
+                  <Ionicons name="cloud-done-outline" size={15} color={COLORS.gold} />
                   <Text style={styles.benefitText}>
-                    Protected by Firebase Authentication
+                    Live order tracking synced across devices
                   </Text>
                 </View>
               </View>
@@ -275,7 +211,7 @@ const styles = StyleSheet.create({
   },
   scroll: {
     paddingHorizontal: SPACING.lg,
-    paddingTop: 14,
+    paddingTop: 18,
     paddingBottom: 40,
   },
   iconCircle: {
@@ -331,18 +267,6 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     lineHeight: 18,
     flex: 1,
-  },
-  otpActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 14,
-    paddingHorizontal: 4,
-  },
-  otpLink: {
-    color: COLORS.goldLight,
-    fontSize: 13,
-    fontWeight: '700',
   },
   dividerRow: {
     flexDirection: 'row',
