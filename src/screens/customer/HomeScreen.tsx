@@ -30,7 +30,7 @@ import { GoldButton } from '../../components/GoldButton';
 import { ServiceCard } from '../../components/ServiceCard';
 import { StatusBadge } from '../../components/StatusBadge';
 import { VehicleCard } from '../../components/VehicleCard';
-import { COLORS, GRADIENTS, RADIUS, SPACING, formatCurrency } from '../../theme/theme';
+import { COLORS, FONTS, GRADIENTS, RADIUS, SPACING, formatCurrency } from '../../theme/theme';
 import { formatReadableDate } from '../../utils/schedule';
 import { OWNER_WHATSAPP_NUMBER, openWhatsApp } from '../../utils/whatsapp';
 
@@ -518,20 +518,22 @@ const styles = StyleSheet.create({
     marginTop: 72,
   },
   heroTitle: {
+    fontFamily: FONTS.display,
     color: COLORS.text,
-    fontSize: 29,
-    lineHeight: 34,
-    fontWeight: '800',
-    letterSpacing: 0.2,
+    fontSize: 27,
+    lineHeight: 35,
+    fontWeight: '700',
+    letterSpacing: 0.7,
   },
   heroTitleGold: {
     color: COLORS.goldLight,
   },
   heroDesc: {
+    fontFamily: FONTS.body,
     color: '#CFCAC0',
-    fontSize: 13,
+    fontSize: 12.5,
     lineHeight: 19,
-    marginTop: 8,
+    marginTop: 9,
   },
   heroActions: {
     flexDirection: 'row',
@@ -552,8 +554,9 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   trustText: {
+    fontFamily: FONTS.body,
     color: '#DDD7C8',
-    fontSize: 11,
+    fontSize: 10.5,
     fontWeight: '600',
   },
   trustDivider: {
@@ -578,12 +581,13 @@ const styles = StyleSheet.create({
     color: COLORS.gold,
     fontSize: 10,
     fontWeight: '800',
-    letterSpacing: 1.2,
+    letterSpacing: 1.4,
   },
   activeCode: {
+    fontFamily: FONTS.display,
     color: COLORS.text,
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '700',
     marginTop: 2,
   },
   activeMeta: {
@@ -615,18 +619,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
-    marginTop: 6,
-    marginBottom: 12,
+    marginTop: 10,
+    marginBottom: 13,
   },
   sectionTitle: {
+    fontFamily: FONTS.display,
     color: COLORS.text,
-    fontSize: 19,
-    fontWeight: '800',
-    letterSpacing: 0.2,
+    fontSize: 18.5,
+    fontWeight: '700',
+    letterSpacing: 0.9,
   },
   sectionSub: {
+    fontFamily: FONTS.body,
     color: COLORS.textMuted,
-    fontSize: 12,
+    fontSize: 11.5,
     marginTop: 2,
   },
   goldInline: {

@@ -85,21 +85,24 @@ const server = http.createServer((req, res) => {
         const html = data.toString('utf8');
         const pwaTags =
           FONT_PRELOAD_HTML +
-          '<meta name="description" content="DYNAMO DETAILING — Premium doorstep car wash & detailing booking for Hatchback, Sedan & SUV. Book online and get instant WhatsApp confirmation." />' +
+          '<link rel="preconnect" href="https://fonts.googleapis.com" />' +
+          '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />' +
+          '<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />' +
+          '<meta name="description" content="DYNAMO DETAILING — Bespoke doorstep car wash & detailing studio for Hatchback, Sedan & SUV. Book online and get instant WhatsApp confirmation." />' +
           '<meta property="og:type" content="website" />' +
-          '<meta property="og:title" content="DYNAMO DETAILING — Premium Doorstep Car Wash" />' +
-          '<meta property="og:description" content="Book doorstep exterior wash, interior cleaning, dashboard detailing, AC vent cleaning, door jambs, hand wax & tyre dressing. Instant booking!" />' +
+          '<meta property="og:title" content="DYNAMO DETAILING — Bespoke Doorstep Car Studio" />' +
+          '<meta property="og:description" content="Signature snow-foam exterior wash, interior detailing, dashboard care, AC vent sanitization, door jambs, carnauba hand wax & satin tyre dressing." />' +
           '<meta property="og:image" content="/icon.png" />' +
           '<meta name="twitter:card" content="summary_large_image" />' +
           '<meta name="twitter:title" content="DYNAMO DETAILING — Doorstep Car Detailing" />' +
-          '<meta name="twitter:description" content="Premium black & gold doorstep car wash booking for Hatchback, Sedan & SUV." />' +
-          '<meta name="theme-color" content="#0A0A0A" />' +
+          '<meta name="twitter:description" content="Luxury black & gold doorstep car wash booking for Hatchback, Sedan & SUV." />' +
+          '<meta name="theme-color" content="#070707" />' +
           '<meta name="apple-mobile-web-app-capable" content="yes" />' +
           '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />' +
           '<meta name="apple-mobile-web-app-title" content="DYNAMO" />' +
           '<link rel="manifest" href="/manifest.json" />' +
           '<link rel="apple-touch-icon" href="/icon.png" />' +
-          '<style>html,body,#root{background-color:#050505;margin:0;padding:0;height:100%;}*::-webkit-scrollbar{width:6px;height:6px;}*::-webkit-scrollbar-track{background:#0a0a0a;}*::-webkit-scrollbar-thumb{background:rgba(212,175,55,0.35);border-radius:99px;}</style>';
+          '<style>html,body,#root{background:radial-gradient(circle at 50% 0%, #1d170b 0%, #070707 52%, #030303 100%);margin:0;padding:0;height:100%;font-family:"Montserrat",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;}*::-webkit-scrollbar{width:5px;height:5px;}*::-webkit-scrollbar-track{background:#070707;}*::-webkit-scrollbar-thumb{background:rgba(212,175,55,0.32);border-radius:99px;}</style>';
         body = Buffer.from(
           html.includes('rel="manifest"') ? html : html.replace('</head>', `${pwaTags}</head>`),
           'utf8'

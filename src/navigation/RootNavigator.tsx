@@ -218,32 +218,33 @@ export const RootNavigator: React.FC = () => {
 
 const styles = StyleSheet.create({
   tabBar: {
-    backgroundColor: '#0F0F0E',
-    borderTopColor: '#22201A',
+    backgroundColor: '#0A0907',
+    borderTopColor: 'rgba(212, 175, 55, 0.22)',
     borderTopWidth: 1,
-    height: 64,
-    paddingTop: 6,
-    paddingBottom: 8,
+    height: 68,
+    paddingTop: 7,
+    paddingBottom: 9,
   },
   adminTabBar: {
-    backgroundColor: '#120F09',
-    borderTopColor: COLORS.goldBorder,
+    backgroundColor: '#0E0B06',
+    borderTopColor: COLORS.goldBorderStrong,
     borderTopWidth: 1,
-    height: 64,
-    paddingTop: 6,
-    paddingBottom: 8,
+    height: 68,
+    paddingTop: 7,
+    paddingBottom: 9,
   },
   tabLabel: {
-    fontSize: 11,
+    fontSize: 10.5,
     fontWeight: '700',
+    letterSpacing: 0.4,
     marginTop: 2,
   },
   bookIconWrap: {
-    paddingHorizontal: 10,
-    paddingVertical: 2,
-    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 3,
+    borderRadius: 14,
   },
   bookIconWrapActive: {
-    backgroundColor: COLORS.gold,
+    backgroundColor: COLORS.goldLight,
   },
 });

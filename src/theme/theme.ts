@@ -41,6 +41,13 @@ export const COLORS = {
   overlay: 'rgba(0, 0, 0, 0.78)',
 } as const;
 
+import { Platform } from 'react-native';
+
+export const FONTS = {
+  display: Platform.select({ web: '"Cinzel", Georgia, serif', ios: 'Georgia', android: 'serif', default: 'serif' }),
+  body: Platform.select({ web: '"Montserrat", system-ui, -apple-system, sans-serif', default: undefined }),
+} as const;
+
 export const GRADIENTS = {
   gold: ['#FAE8AE', '#D4AF37', '#9F7B1A'] as const,
   goldSoft: ['rgba(212, 175, 55, 0.24)', 'rgba(212, 175, 55, 0.05)'] as const,
