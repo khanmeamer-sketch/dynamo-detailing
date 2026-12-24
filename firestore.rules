@@ -50,7 +50,7 @@ service cloud.firestore {
 
     function isAdmin() {
       return isAuthenticated()
-        && request.auth.token.email == 'ak7993626@gmail.com'
+        && request.auth.token.email == 'dynamodetailing01@gmail.com'
         && request.auth.token.email_verified == true;
     }
 

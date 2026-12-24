@@ -4,7 +4,7 @@ import { getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 export const FIREBASE_CONFIG = firebaseConfig;
-export const ADMIN_EMAIL = 'ak7993626@gmail.com';
+export const ADMIN_EMAIL = 'dynamodetailing01@gmail.com';
 export const FIRESTORE_DATABASE_ID = firebaseConfig.firestoreDatabaseId || 'dynamo-detailing-db';
 
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
