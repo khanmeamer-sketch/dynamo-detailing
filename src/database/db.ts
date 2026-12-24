@@ -250,10 +250,16 @@ export async function ensureUserProfile(): Promise<User | null> {
       return { ...existing, role: admin ? 'admin' : existing.role };
     }
 
+    const phoneDigits = fbUser.phoneNumber ? normalizeMobile(fbUser.phoneNumber) : '';
+    const defaultName =
+      fbUser.displayName ||
+      fbUser.email?.split('@')[0] ||
+      (phoneDigits ? `Customer ${phoneDigits.slice(-4)}` : 'Customer');
+
     const created: User = {
       id: fbUser.uid,
-      name: (fbUser.displayName || fbUser.email?.split('@')[0] || 'Customer').slice(0, 80),
-      mobile: '',
+      name: defaultName.slice(0, 80),
+      mobile: phoneDigits,
       email: fbUser.email || '',
       role: admin ? 'admin' : 'customer',
       defaultAddress: '',
@@ -263,7 +269,7 @@ export async function ensureUserProfile(): Promise<User | null> {
     await setDoc(ref, {
       uid: fbUser.uid,
       name: created.name,
-      mobile: '',
+      mobile: phoneDigits.slice(0, 20),
       email: (fbUser.email || '').slice(0, 254),
       role: created.role,
       defaultAddress: '',

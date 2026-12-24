@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
@@ -9,113 +10,245 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { CustomerStackParamList } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { BrandLogo } from '../../components/BrandLogo';
+import { FormInput } from '../../components/FormInput';
 import { GoldButton } from '../../components/GoldButton';
-import { COLORS, GRADIENTS, RADIUS, SPACING } from '../../theme/theme';
+import { COLORS, FONTS, GRADIENTS, RADIUS, SPACING } from '../../theme/theme';
+import { validateMobile } from '../../utils/validation';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'CustomerAuth'>;
 
 export const CustomerAuthScreen: React.FC<Props> = ({ navigation }) => {
-  const { signInWithGoogle, authNotice } = useAuth();
+  const { sendPhoneOtp, verifyPhoneOtp, clearPhoneOtp, signInWithGoogle, authNotice } =
+    useAuth();
+
+  const [step, setStep] = useState<'phone' | 'otp'>('phone');
+  const [name, setName] = useState('');
+  const [mobile, setMobile] = useState('');
+  const [otp, setOtp] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const handleSendOtp = async () => {
+    setError(null);
+    const mobileErr = validateMobile(mobile);
+    if (mobileErr) {
+      setError(mobileErr);
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      await sendPhoneOtp(mobile, 'recaptcha-container');
+      setStep('otp');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to send OTP.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    setError(null);
+    if (otp.replace(/\D/g, '').length !== 6) {
+      setError('Enter the 6-digit OTP received on your mobile.');
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      await verifyPhoneOtp(otp, name);
+      if (navigation.canGoBack()) {
+        navigation.goBack();
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Invalid OTP.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleChangeNumber = () => {
+    clearPhoneOtp();
+    setOtp('');
+    setError(null);
+    setStep('phone');
+  };
 
   const handleGoogleLogin = async () => {
     setError(null);
     try {
-      setSubmitting(true);
+      setGoogleLoading(true);
       await signInWithGoogle();
       if (navigation.canGoBack()) {
         navigation.goBack();
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Google Sign-In failed.');
+      setError(err instanceof Error ? err.message : 'Sign-in failed.');
     } finally {
-      setSubmitting(false);
+      setGoogleLoading(false);
     }
   };
 
   return (
     <LinearGradient colors={GRADIENTS.hero} style={styles.flex}>
       <SafeAreaView style={styles.flex}>
-        <View style={styles.topBar}>
-          <Pressable
-            onPress={() => navigation.goBack()}
-            style={styles.backBtn}
-            hitSlop={10}
-          >
-            <Ionicons name="arrow-back" size={22} color={COLORS.text} />
-          </Pressable>
-          <BrandLogo compact />
-          <View style={{ width: 38 }} />
-        </View>
-
-        <ScrollView
-          contentContainerStyle={styles.scroll}
-          showsVerticalScrollIndicator={false}
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.flex}
         >
-          <View style={styles.iconCircle}>
-            <MaterialCommunityIcons
-              name="account-check-outline"
-              size={38}
-              color={COLORS.goldLight}
-            />
+          <View style={styles.topBar}>
+            <Pressable
+              onPress={() => navigation.goBack()}
+              style={styles.backBtn}
+              hitSlop={10}
+            >
+              <Ionicons name="arrow-back" size={22} color={COLORS.text} />
+            </Pressable>
+            <BrandLogo compact />
+            <View style={{ width: 38 }} />
           </View>
 
-          <Text style={styles.heading}>Sign In / Sign Up</Text>
-          <Text style={styles.subheading}>
-            Use your Google account to create your account or sign in — book doorstep washes and track every order live.
-          </Text>
-
-          <View style={styles.card}>
-            {(error || authNotice) && (
-              <View style={styles.errorBox}>
-                <Ionicons name="alert-circle" size={18} color={COLORS.danger} />
-                <Text style={styles.errorText}>{error || authNotice}</Text>
-              </View>
-            )}
-
-            <GoldButton
-              title="Sign In / Sign Up with Google"
-              onPress={handleGoogleLogin}
-              loading={submitting}
-              icon={
-                <Ionicons name="logo-google" size={18} color={COLORS.textOnGold} />
-              }
-            />
-
-            <View style={styles.benefits}>
-              <View style={styles.benefitRow}>
-                <Ionicons name="cloud-done-outline" size={16} color={COLORS.gold} />
-                <Text style={styles.benefitText}>
-                  Bookings sync instantly to our live team dashboard
-                </Text>
-              </View>
-              <View style={styles.benefitRow}>
-                <Ionicons name="shield-checkmark-outline" size={16} color={COLORS.gold} />
-                <Text style={styles.benefitText}>
-                  Secured by Google & Firebase Authentication
-                </Text>
-              </View>
-              <View style={styles.benefitRow}>
-                <Ionicons name="time-outline" size={16} color={COLORS.gold} />
-                <Text style={styles.benefitText}>
-                  Live status tracking from Pending to Completed
-                </Text>
-              </View>
+          <ScrollView
+            contentContainerStyle={styles.scroll}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={styles.iconCircle}>
+              <Ionicons
+                name={step === 'phone' ? 'phone-portrait-outline' : 'shield-checkmark-outline'}
+                size={34}
+                color={COLORS.goldLight}
+              />
             </View>
 
-            {Platform.OS === 'web' && (
-              <Text style={styles.popupNote}>
-                If the sign-in popup is blocked, open this link directly in Chrome or Safari.
-              </Text>
-            )}
-          </View>
-        </ScrollView>
+            <Text style={styles.heading}>
+              {step === 'phone' ? 'Sign In / Sign Up' : 'Verify Mobile OTP'}
+            </Text>
+            <Text style={styles.subheading}>
+              {step === 'phone'
+                ? 'Enter your mobile number to receive a 6-digit OTP and access your doorstep wash bookings.'
+                : `Enter the 6-digit verification code sent to +91 ${mobile.replace(/\D/g, '')}.`}
+            </Text>
+
+            <View style={styles.card}>
+              {(error || authNotice) && (
+                <View style={styles.errorBox}>
+                  <Ionicons name="alert-circle" size={18} color={COLORS.danger} />
+                  <Text style={styles.errorText}>{error || authNotice}</Text>
+                </View>
+              )}
+
+              {step === 'phone' ? (
+                <>
+                  <FormInput
+                    label="Full Name (For New Customers)"
+                    icon="person-outline"
+                    placeholder="e.g. Rahul Sharma"
+                    value={name}
+                    onChangeText={setName}
+                    autoCapitalize="words"
+                  />
+                  <FormInput
+                    label="Mobile Number (+91) *"
+                    icon="call-outline"
+                    placeholder="10-digit mobile number"
+                    value={mobile}
+                    onChangeText={(val) => setMobile(val.replace(/[^\d]/g, '').slice(0, 10))}
+                    keyboardType="phone-pad"
+                    maxLength={10}
+                  />
+
+                  <GoldButton
+                    title="Send OTP"
+                    onPress={handleSendOtp}
+                    loading={submitting}
+                    icon={
+                      <Ionicons
+                        name="chatbox-ellipses-outline"
+                        size={18}
+                        color={COLORS.textOnGold}
+                      />
+                    }
+                    style={{ marginTop: 4 }}
+                  />
+                </>
+              ) : (
+                <>
+                  <FormInput
+                    label="6-Digit OTP *"
+                    icon="keypad-outline"
+                    placeholder="Enter 6-digit OTP"
+                    value={otp}
+                    onChangeText={(val) => setOtp(val.replace(/[^\d]/g, '').slice(0, 6))}
+                    keyboardType="number-pad"
+                    maxLength={6}
+                  />
+
+                  <GoldButton
+                    title="Verify & Continue"
+                    onPress={handleVerifyOtp}
+                    loading={submitting}
+                    icon={
+                      <Ionicons
+                        name="checkmark-circle-outline"
+                        size={18}
+                        color={COLORS.textOnGold}
+                      />
+                    }
+                    style={{ marginTop: 4 }}
+                  />
+
+                  <View style={styles.otpActions}>
+                    <Pressable onPress={handleChangeNumber} hitSlop={8}>
+                      <Text style={styles.otpLink}>Change Number</Text>
+                    </Pressable>
+                    <Pressable onPress={handleSendOtp} hitSlop={8} disabled={submitting}>
+                      <Text style={styles.otpLink}>Resend OTP</Text>
+                    </Pressable>
+                  </View>
+                </>
+              )}
+
+              {/* Subtle Google Sign-In fallback (keeps owner login & alternate option working) */}
+              <View style={styles.dividerRow}>
+                <View style={styles.dividerLine} />
+                <Text style={styles.dividerText}>OR</Text>
+                <View style={styles.dividerLine} />
+              </View>
+
+              <GoldButton
+                title="Continue with Google"
+                variant="secondary"
+                onPress={handleGoogleLogin}
+                loading={googleLoading}
+                icon={
+                  <Ionicons name="logo-google" size={17} color={COLORS.goldLight} />
+                }
+              />
+
+              <View style={styles.benefits}>
+                <View style={styles.benefitRow}>
+                  <Ionicons name="cloud-done-outline" size={15} color={COLORS.gold} />
+                  <Text style={styles.benefitText}>
+                    Live order updates synced across your devices
+                  </Text>
+                </View>
+                <View style={styles.benefitRow}>
+                  <Ionicons name="shield-checkmark-outline" size={15} color={COLORS.gold} />
+                  <Text style={styles.benefitText}>
+                    Protected by Firebase Authentication
+                  </Text>
+                </View>
+              </View>
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </LinearGradient>
   );
@@ -142,34 +275,38 @@ const styles = StyleSheet.create({
   },
   scroll: {
     paddingHorizontal: SPACING.lg,
-    paddingTop: 22,
+    paddingTop: 14,
     paddingBottom: 40,
   },
   iconCircle: {
-    width: 72,
-    height: 72,
-    borderRadius: 24,
+    width: 68,
+    height: 68,
+    borderRadius: 22,
     backgroundColor: COLORS.goldMuted,
     borderWidth: 1,
     borderColor: COLORS.goldBorderStrong,
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'center',
-    marginBottom: 16,
+    marginBottom: 14,
   },
   heading: {
+    fontFamily: FONTS.display,
     color: COLORS.text,
-    fontSize: 27,
-    fontWeight: '800',
+    fontSize: 25,
+    fontWeight: '700',
     textAlign: 'center',
+    letterSpacing: 0.6,
   },
   subheading: {
+    fontFamily: FONTS.body,
     color: COLORS.textSecondary,
-    fontSize: 13.5,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 19.5,
     textAlign: 'center',
-    marginTop: 8,
-    marginBottom: 22,
+    marginTop: 7,
+    marginBottom: 20,
+    paddingHorizontal: 8,
   },
   card: {
     backgroundColor: COLORS.card,
@@ -195,46 +332,47 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     flex: 1,
   },
-  benefits: {
-    marginTop: 18,
+  otpActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 14,
+    paddingHorizontal: 4,
+  },
+  otpLink: {
+    color: COLORS.goldLight,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  dividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 10,
+    marginVertical: 18,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: COLORS.borderLight,
+  },
+  dividerText: {
+    color: COLORS.textMuted,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+  },
+  benefits: {
+    marginTop: 16,
+    gap: 9,
   },
   benefitRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 9,
+    gap: 8,
   },
   benefitText: {
     color: COLORS.textSecondary,
-    fontSize: 12.5,
+    fontSize: 12,
     flex: 1,
-  },
-  popupNote: {
-    color: COLORS.textMuted,
-    fontSize: 11.5,
-    textAlign: 'center',
-    marginTop: 16,
-    lineHeight: 16,
-  },
-  adminEntry: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    marginTop: 22,
-    paddingVertical: 14,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.goldBorder,
-  },
-  adminEntryText: {
-    color: COLORS.textSecondary,
-    fontSize: 13,
-    fontWeight: '500',
-  },
-  adminLink: {
-    color: COLORS.goldLight,
-    fontWeight: '700',
   },
 });
