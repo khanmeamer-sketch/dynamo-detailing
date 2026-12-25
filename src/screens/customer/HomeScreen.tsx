@@ -406,20 +406,6 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
           </View>
         </Animated.View>
       </ScrollView>
-
-      {/* Floating WhatsApp Quick Chat Button */}
-      <Pressable
-        onPress={() =>
-          openWhatsApp(
-            OWNER_WHATSAPP_NUMBER,
-            'Hello DYNAMO DETAILING! I want to book a doorstep car wash.'
-          )
-        }
-        style={styles.waFab}
-        accessibilityLabel="Chat on WhatsApp"
-      >
-        <Ionicons name="logo-whatsapp" size={28} color="#FFFFFF" />
-      </Pressable>
     </View>
   );
 };

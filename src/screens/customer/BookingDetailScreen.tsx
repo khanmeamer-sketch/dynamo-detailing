@@ -367,28 +367,6 @@ export const BookingDetailScreen: React.FC<Props> = ({ navigation, route }) => {
           </View>
         </View>
 
-        <Pressable
-          onPress={() =>
-            openWhatsApp(OWNER_WHATSAPP_NUMBER, buildOwnerBookingMessage(booking))
-          }
-          style={{
-            backgroundColor: '#1E9E52',
-            borderRadius: RADIUS.md,
-            paddingVertical: 14,
-            paddingHorizontal: 18,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 8,
-            marginBottom: 10,
-          }}
-        >
-          <Ionicons name="logo-whatsapp" size={20} color="#FFFFFF" />
-          <Text style={{ color: '#FFFFFF', fontSize: 14.5, fontWeight: '800' }}>
-            Send / Message on WhatsApp
-          </Text>
-        </Pressable>
-
         {booking.status === 'Pending' && user?.role === 'customer' && (
           <GoldButton
             title="Cancel Booking"

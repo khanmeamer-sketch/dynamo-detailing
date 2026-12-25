@@ -236,6 +236,8 @@ export const BookingFlowScreen: React.FC<Props> = ({ navigation, route }) => {
       await refreshSession();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setConfirmedBooking(saved);
+      // Automatically open WhatsApp with the full pre-filled order message to owner
+      openWhatsApp(OWNER_WHATSAPP_NUMBER, buildOwnerBookingMessage(saved));
     } catch (err) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
       Alert.alert(

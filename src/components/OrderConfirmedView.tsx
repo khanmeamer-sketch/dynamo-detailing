@@ -336,20 +336,30 @@ export const OrderConfirmedView: React.FC<OrderConfirmedViewProps> = ({
             </View>
           </View>
 
-          <Animated.View style={{ transform: [{ scale: waPulse }], marginTop: 22 }}>
-            <Pressable
-              onPress={() =>
-                openWhatsApp(OWNER_WHATSAPP_NUMBER, buildOwnerBookingMessage(booking))
-              }
-              style={styles.waButton}
-            >
-              <Ionicons name="logo-whatsapp" size={22} color="#FFFFFF" />
-              <Text style={styles.waButtonText}>Send Order on WhatsApp</Text>
-            </Pressable>
-          </Animated.View>
-          <Text style={styles.waHint}>
-            Sends your full booking details directly to {OWNER_WHATSAPP_DISPLAY}
-          </Text>
+          <Pressable
+            onPress={() =>
+              openWhatsApp(OWNER_WHATSAPP_NUMBER, buildOwnerBookingMessage(booking))
+            }
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+              marginTop: 18,
+              paddingVertical: 10,
+              paddingHorizontal: 14,
+              borderRadius: RADIUS.pill,
+              backgroundColor: 'rgba(30, 158, 82, 0.14)',
+              borderWidth: 1,
+              borderColor: 'rgba(30, 158, 82, 0.35)',
+              alignSelf: 'center',
+            }}
+          >
+            <Ionicons name="logo-whatsapp" size={16} color="#34C759" />
+            <Text style={{ color: '#9BE5B4', fontSize: 12, fontWeight: '600' }}>
+              WhatsApp message ready ({OWNER_WHATSAPP_DISPLAY}) — tap if not opened
+            </Text>
+          </Pressable>
 
           <GoldButton
             title="Track Booking Status"
