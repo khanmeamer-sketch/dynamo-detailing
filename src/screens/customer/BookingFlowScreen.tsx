@@ -31,6 +31,7 @@ import { GoldButton } from '../../components/GoldButton';
 import { ServiceCard } from '../../components/ServiceCard';
 import { VehicleCard } from '../../components/VehicleCard';
 import { OrderConfirmedView } from '../../components/OrderConfirmedView';
+import { LocationMapPicker, PickedLocation } from '../../components/LocationMapPicker';
 import {
   COLORS,
   RADIUS,
@@ -79,6 +80,7 @@ export const BookingFlowScreen: React.FC<Props> = ({ navigation, route }) => {
   const [customerName, setCustomerName] = useState(user?.name ?? '');
   const [customerMobile, setCustomerMobile] = useState(user?.mobile ?? '');
   const [address, setAddress] = useState(user?.defaultAddress ?? '');
+  const [pickedLocation, setPickedLocation] = useState<PickedLocation | null>(null);
   const [notes, setNotes] = useState('');
 
   const dateOptions = useMemo(() => getUpcomingDates(14), []);
@@ -213,6 +215,10 @@ export const BookingFlowScreen: React.FC<Props> = ({ navigation, route }) => {
       return;
     }
 
+    const finalNotes = pickedLocation
+      ? `${notes.trim() ? `${notes.trim()}\n` : ''}Map: ${pickedLocation.mapsUrl}`
+      : notes;
+
     try {
       setSubmitting(true);
       const saved = await createBooking({
@@ -225,7 +231,7 @@ export const BookingFlowScreen: React.FC<Props> = ({ navigation, route }) => {
         scheduledDate: selectedDate,
         scheduledTime: selectedTime,
         serviceIds: selectedIds,
-        notes,
+        notes: finalNotes,
       });
       await refreshSession();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -248,6 +254,7 @@ export const BookingFlowScreen: React.FC<Props> = ({ navigation, route }) => {
     setStep(0);
     setSelectedIds([]);
     setVehicleModel('');
+    setPickedLocation(null);
     setNotes('');
     setErrors({});
   };
@@ -436,6 +443,11 @@ export const BookingFlowScreen: React.FC<Props> = ({ navigation, route }) => {
                 onChangeText={setAddress}
                 multiline
                 error={errors.address}
+              />
+
+              <LocationMapPicker
+                value={pickedLocation}
+                onChange={setPickedLocation}
               />
 
               <Text style={styles.fieldLabel}>Select Date *</Text>
