@@ -256,12 +256,8 @@ export const BookingFlowScreen: React.FC<Props> = ({ navigation, route }) => {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setConfirmedBooking(saved);
 
-      // Try silent server-side WhatsApp alert first (CallMeBot); fall back to wa.me only if not configured yet
-      const ownerMsg = buildOwnerBookingMessage(saved);
-      const sentSilently = await notifyOwnerSilent(ownerMsg);
-      if (!sentSilently) {
-        openWhatsApp(OWNER_WHATSAPP_NUMBER, ownerMsg);
-      }
+      // Send booking details silently in background to owner WhatsApp (never open WhatsApp on customer device)
+      notifyOwnerSilent(buildOwnerBookingMessage(saved)).catch(() => {});
     } catch (err) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
       setActionError(
