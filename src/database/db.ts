@@ -236,50 +236,80 @@ function mapUserDoc(uid: string, data: Record<string, unknown>): User {
 // Users (Firestore)
 // ============================================================================
 
-export async function ensureUserProfile(): Promise<User | null> {
+const ensureUserInFlight = new Map<string, Promise<User | null>>();
+
+export async function ensureUserProfile(initial?: {
+  name?: string;
+  mobile?: string;
+}): Promise<User | null> {
   const fbUser = firebaseAuth.currentUser;
   if (!fbUser) return null;
 
+  const existingPromise = ensureUserInFlight.get(fbUser.uid);
+  if (existingPromise) {
+    const profile = await existingPromise;
+    if (profile && initial && (initial.name || initial.mobile)) {
+      return updateUserProfile(fbUser.uid, {
+        name: initial.name || profile.name,
+        mobile: initial.mobile ?? profile.mobile,
+        defaultAddress: profile.defaultAddress,
+      });
+    }
+    return profile;
+  }
+
   const ref = doc(firestoreDb, USERS_COL, fbUser.uid);
   const path = `${USERS_COL}/${fbUser.uid}`;
-  try {
-    const snap = await getDoc(ref);
-    const admin = isCurrentUserAdmin();
-    if (snap.exists()) {
-      const existing = mapUserDoc(fbUser.uid, snap.data() as Record<string, unknown>);
-      return { ...existing, role: admin ? 'admin' : existing.role };
+  const task = (async (): Promise<User | null> => {
+    try {
+      const snap = await getDoc(ref);
+      const admin = isCurrentUserAdmin();
+      if (snap.exists()) {
+        const existing = mapUserDoc(fbUser.uid, snap.data() as Record<string, unknown>);
+        return { ...existing, role: admin ? 'admin' : existing.role };
+      }
+
+      const phoneDigits = initial?.mobile
+        ? normalizeMobile(initial.mobile)
+        : fbUser.phoneNumber
+        ? normalizeMobile(fbUser.phoneNumber)
+        : '';
+      const defaultName =
+        initial?.name?.trim() ||
+        fbUser.displayName ||
+        fbUser.email?.split('@')[0] ||
+        (phoneDigits ? `Customer ${phoneDigits.slice(-4)}` : 'Customer');
+
+      const created: User = {
+        id: fbUser.uid,
+        name: defaultName.slice(0, 80),
+        mobile: phoneDigits.slice(0, 20),
+        email: (fbUser.email || '').slice(0, 254),
+        role: admin ? 'admin' : 'customer',
+        defaultAddress: '',
+        createdAt: new Date().toISOString(),
+      };
+
+      await setDoc(ref, {
+        uid: fbUser.uid,
+        name: created.name,
+        mobile: created.mobile,
+        email: created.email || '',
+        role: created.role,
+        defaultAddress: '',
+        createdAt: created.createdAt,
+      });
+
+      return created;
+    } catch (err) {
+      throwFirestoreError(err, FirestoreOperationType.WRITE, path);
+    } finally {
+      ensureUserInFlight.delete(fbUser.uid);
     }
+  })();
 
-    const phoneDigits = fbUser.phoneNumber ? normalizeMobile(fbUser.phoneNumber) : '';
-    const defaultName =
-      fbUser.displayName ||
-      fbUser.email?.split('@')[0] ||
-      (phoneDigits ? `Customer ${phoneDigits.slice(-4)}` : 'Customer');
-
-    const created: User = {
-      id: fbUser.uid,
-      name: defaultName.slice(0, 80),
-      mobile: phoneDigits,
-      email: fbUser.email || '',
-      role: admin ? 'admin' : 'customer',
-      defaultAddress: '',
-      createdAt: new Date().toISOString(),
-    };
-
-    await setDoc(ref, {
-      uid: fbUser.uid,
-      name: created.name,
-      mobile: phoneDigits.slice(0, 20),
-      email: (fbUser.email || '').slice(0, 254),
-      role: created.role,
-      defaultAddress: '',
-      createdAt: created.createdAt,
-    });
-
-    return created;
-  } catch (err) {
-    throwFirestoreError(err, FirestoreOperationType.WRITE, path);
-  }
+  ensureUserInFlight.set(fbUser.uid, task);
+  return task;
 }
 
 export async function updateUserProfile(

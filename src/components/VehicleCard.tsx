@@ -45,7 +45,11 @@ export const VehicleCard: React.FC<VehicleCardProps> = ({
               color={selected ? COLORS.textOnGold : COLORS.goldLight}
             />
           </View>
-          <Text style={[styles.gridTitle, selected && styles.titleSelected]}>
+          <Text
+            style={[styles.gridTitle, selected && styles.titleSelected]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
             {type.toUpperCase()}
           </Text>
           <Text style={[styles.gridSubtitle, selected && styles.subtitleSelected]} numberOfLines={1}>
@@ -161,9 +165,9 @@ const styles = StyleSheet.create({
   gridTitle: {
     fontFamily: FONTS.body,
     color: COLORS.text,
-    fontSize: 11.5,
+    fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 1.2,
+    letterSpacing: 0.6,
   },
   gridSubtitle: {
     fontFamily: FONTS.body,

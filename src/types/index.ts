@@ -29,7 +29,7 @@ export const VEHICLE_META: Record<
   SUV: {
     subtitle: 'Full-size & bold',
     examples: 'Creta, XUV700, Fortuner, Thar',
-    icon: 'car-suv',
+    icon: 'car-lifted-pickup',
   },
 };
 

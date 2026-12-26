@@ -107,16 +107,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           await signInAnonymously(firebaseAuth);
         }
 
-        let profile = await ensureUserProfile();
+        let profile = await ensureUserProfile({
+          name: cleanName,
+          mobile: cleanMobile,
+        });
         if (!profile) {
           throw new Error('Could not create your profile in the cloud database.');
         }
 
-        profile = await dbUpdateUserProfile(profile.id, {
-          name: cleanName,
-          mobile: cleanMobile,
-          defaultAddress: profile.defaultAddress,
-        });
+        if (profile.name !== cleanName || profile.mobile !== cleanMobile) {
+          profile = await dbUpdateUserProfile(profile.id, {
+            name: cleanName,
+            mobile: cleanMobile,
+            defaultAddress: profile.defaultAddress,
+          });
+        }
 
         setUser(profile);
         return profile;

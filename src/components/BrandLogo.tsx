@@ -15,7 +15,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   subtitle = 'DOORSTEP CAR STUDIO',
   size,
 }) => {
-  const imgSize = size ?? (compact ? 42 : 66);
+  const imgSize = size ?? (compact ? 36 : 66);
 
   return (
     <View style={[styles.row, compact && styles.rowCompact]}>
@@ -51,7 +51,10 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         </View>
       </View>
       <View style={styles.textWrap}>
-        <Text style={[styles.title, compact && styles.titleCompact]}>
+        <Text
+          style={[styles.title, compact && styles.titleCompact]}
+          numberOfLines={1}
+        >
           DYNAMO <Text style={styles.titleGold}>DETAILING</Text>
         </Text>
         {!compact && <Text style={styles.subtitle}>{subtitle}</Text>}
@@ -67,7 +70,8 @@ const styles = StyleSheet.create({
     gap: 13,
   },
   rowCompact: {
-    gap: 10,
+    gap: 8,
+    flexShrink: 1,
   },
   outerGlow: {
     borderWidth: 1,
@@ -99,8 +103,8 @@ const styles = StyleSheet.create({
     letterSpacing: 2.1,
   },
   titleCompact: {
-    fontSize: 14.5,
-    letterSpacing: 1.8,
+    fontSize: 12.5,
+    letterSpacing: 1.1,
   },
   titleGold: {
     color: COLORS.goldLight,
