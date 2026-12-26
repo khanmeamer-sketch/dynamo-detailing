@@ -100,6 +100,7 @@ export const BookingFlowScreen: React.FC<Props> = ({ navigation, route }) => {
   const [paymentMode, setPaymentMode] = useState<PaymentMode>('advance');
   const [utrRef, setUtrRef] = useState('');
   const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -158,6 +159,7 @@ export const BookingFlowScreen: React.FC<Props> = ({ navigation, route }) => {
   );
 
   const toggleService = (id: string) => {
+    setActionError(null);
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
@@ -183,36 +185,25 @@ export const BookingFlowScreen: React.FC<Props> = ({ navigation, route }) => {
   };
 
   const handleNext = () => {
+    setActionError(null);
     if (step === 1 && selectedIds.length === 0) {
-      Alert.alert(
-        'Select Services',
-        'Please choose at least one car detailing service to continue.'
-      );
+      setActionError('Please choose at least one car detailing service to continue.');
       return;
     }
     if (step === 2 && !validateDetailsStep()) {
+      setActionError('Please fill your name, mobile number, address, and time slot.');
       return;
     }
     setStep((prev) => Math.min(prev + 1, 3));
   };
 
   const handleConfirmBooking = async () => {
+    setActionError(null);
     if (!user || user.role !== 'customer') {
-      Alert.alert(
-        'Sign In Required',
-        'Please log in or create a customer account to confirm and track your doorstep booking.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Login / Register',
-            onPress: () =>
-              navigation.navigate('CustomerAuth', {
-                initialMode: 'login',
-                redirectTo: 'Book',
-              }),
-          },
-        ]
-      );
+      navigation.navigate('CustomerAuth', {
+        initialMode: 'login',
+        redirectTo: 'Book',
+      });
       return;
     }
 
@@ -230,9 +221,9 @@ export const BookingFlowScreen: React.FC<Props> = ({ navigation, route }) => {
     const cleanUtr = utrRef.trim();
 
     if (paymentMode === 'advance' && cleanUtr.length < 6) {
-      setPaymentError(
-        `Please pay ${formatCurrency(advanceDueNow)} via UPI (${OWNER_UPI_ID}) and enter the Transaction / UTR ID, or choose "Pay After Service".`
-      );
+      const msg = `Pay ${formatCurrency(advanceDueNow)} via UPI (${OWNER_UPI_ID}) and enter the Transaction / UTR ID above, or select "Pay Full After Service".`;
+      setPaymentError(msg);
+      setActionError(msg);
       return;
     }
     setPaymentError(null);
@@ -273,8 +264,7 @@ export const BookingFlowScreen: React.FC<Props> = ({ navigation, route }) => {
       }
     } catch (err) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
-      Alert.alert(
-        'Booking Failed',
+      setActionError(
         err instanceof Error
           ? err.message
           : 'Could not save your booking to the database. Please try again.'
@@ -294,6 +284,7 @@ export const BookingFlowScreen: React.FC<Props> = ({ navigation, route }) => {
     setPaymentMode('advance');
     setUtrRef('');
     setPaymentError(null);
+    setActionError(null);
     setErrors({});
   };
 
@@ -636,13 +627,130 @@ export const BookingFlowScreen: React.FC<Props> = ({ navigation, route }) => {
                 ))}
                 <View style={styles.totalDivider} />
                 <View style={styles.lineItem}>
-                  <Text style={styles.totalLabel}>Total Payable (At Doorstep)</Text>
+                  <Text style={styles.totalLabel}>Total Amount</Text>
                   <Text style={styles.totalValue}>{formatCurrency(totalPrice)}</Text>
                 </View>
+              </View>
+
+              {/* Payment Option Card */}
+              <View style={styles.reviewCard}>
+                <View style={styles.reviewHeader}>
+                  <Ionicons name="wallet-outline" size={18} color={COLORS.gold} />
+                  <Text style={styles.reviewTitle}>Payment Option</Text>
+                </View>
+
+                <Pressable
+                  onPress={() => {
+                    setPaymentMode('advance');
+                    setPaymentError(null);
+                    setActionError(null);
+                  }}
+                  style={[
+                    styles.payOption,
+                    paymentMode === 'advance' && styles.payOptionActive,
+                  ]}
+                >
+                  <Ionicons
+                    name={
+                      paymentMode === 'advance'
+                        ? 'radio-button-on'
+                        : 'radio-button-off'
+                    }
+                    size={20}
+                    color={
+                      paymentMode === 'advance' ? COLORS.goldLight : COLORS.textMuted
+                    }
+                  />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.payOptionTitle}>
+                      Pay {formatCurrency(Math.min(ADVANCE_AMOUNT, totalPrice))} Advance Online (UPI)
+                    </Text>
+                    <Text style={styles.payOptionSub}>
+                      Balance {formatCurrency(Math.max(0, totalPrice - ADVANCE_AMOUNT))} payable after service
+                    </Text>
+                  </View>
+                </Pressable>
+
+                {paymentMode === 'advance' && (
+                  <View style={styles.upiBox}>
+                    <Text style={styles.upiIdLabel}>
+                      UPI ID: <Text style={styles.upiIdValue}>{OWNER_UPI_ID}</Text>
+                    </Text>
+                    <Pressable
+                      onPress={() =>
+                        openUpiApp(
+                          Math.min(ADVANCE_AMOUNT, totalPrice),
+                          'DYNAMO DETAILING Booking Advance'
+                        )
+                      }
+                      style={styles.upiPayBtn}
+                    >
+                      <Ionicons name="flash" size={16} color={COLORS.textOnGold} />
+                      <Text style={styles.upiPayBtnText}>
+                        Pay {formatCurrency(Math.min(ADVANCE_AMOUNT, totalPrice))} via UPI App
+                      </Text>
+                    </Pressable>
+                    <FormInput
+                      label="UTR / Transaction ID *"
+                      placeholder="e.g. 436123456789 (after paying)"
+                      value={utrRef}
+                      onChangeText={(txt) => {
+                        setUtrRef(txt);
+                        if (paymentError) setPaymentError(null);
+                        if (actionError) setActionError(null);
+                      }}
+                      autoCapitalize="characters"
+                      icon="receipt-outline"
+                    />
+                    {paymentError ? (
+                      <Text style={styles.payErrorText}>{paymentError}</Text>
+                    ) : null}
+                  </View>
+                )}
+
+                <Pressable
+                  onPress={() => {
+                    setPaymentMode('cod');
+                    setPaymentError(null);
+                    setActionError(null);
+                  }}
+                  style={[
+                    styles.payOption,
+                    paymentMode === 'cod' && styles.payOptionActive,
+                    { marginTop: 8 },
+                  ]}
+                >
+                  <Ionicons
+                    name={
+                      paymentMode === 'cod'
+                        ? 'radio-button-on'
+                        : 'radio-button-off'
+                    }
+                    size={20}
+                    color={
+                      paymentMode === 'cod' ? COLORS.goldLight : COLORS.textMuted
+                    }
+                  />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.payOptionTitle}>
+                      Pay Full After Service
+                    </Text>
+                    <Text style={styles.payOptionSub}>
+                      Pay {formatCurrency(totalPrice)} (Cash / UPI) at your doorstep
+                    </Text>
+                  </View>
+                </Pressable>
               </View>
             </View>
           )}
         </ScrollView>
+
+        {actionError ? (
+          <View style={styles.actionErrorBanner}>
+            <Ionicons name="alert-circle" size={16} color={COLORS.danger} />
+            <Text style={styles.actionErrorText}>{actionError}</Text>
+          </View>
+        ) : null}
 
         {/* Sticky Bottom Action Bar */}
         <View style={styles.bottomBar}>
@@ -1122,5 +1230,22 @@ const styles = StyleSheet.create({
     color: COLORS.danger,
     fontSize: 12,
     lineHeight: 17,
+  },
+  actionErrorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: COLORS.dangerBg,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 90, 95, 0.4)',
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 10,
+  },
+  actionErrorText: {
+    flex: 1,
+    color: COLORS.danger,
+    fontSize: 12,
+    fontWeight: '600',
+    lineHeight: 16,
   },
 });
