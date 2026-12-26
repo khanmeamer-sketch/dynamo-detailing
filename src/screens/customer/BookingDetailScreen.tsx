@@ -1,7 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -73,6 +72,8 @@ export const BookingDetailScreen: React.FC<Props> = ({ navigation, route }) => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
 
   const loadBooking = useCallback(async () => {
     const data = await getBookingById(route.params.bookingId);
@@ -95,36 +96,24 @@ export const BookingDetailScreen: React.FC<Props> = ({ navigation, route }) => {
     }
   };
 
-  const handleCancel = () => {
+  const handleCancelConfirm = async () => {
     if (!booking || !user) return;
-    Alert.alert(
-      'Cancel Booking',
-      `Are you sure you want to cancel booking ${booking.bookingCode}?`,
-      [
-        { text: 'Keep Booking', style: 'cancel' },
-        {
-          text: 'Cancel Booking',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              setCancelling(true);
-              const updated = await cancelBookingByCustomer(booking.id, user.id);
-              setBooking(updated);
-              Haptics.notificationAsync(
-                Haptics.NotificationFeedbackType.Warning
-              ).catch(() => {});
-            } catch (err) {
-              Alert.alert(
-                'Cannot Cancel',
-                err instanceof Error ? err.message : 'Unable to cancel booking.'
-              );
-            } finally {
-              setCancelling(false);
-            }
-          },
-        },
-      ]
-    );
+    try {
+      setCancelError(null);
+      setCancelling(true);
+      const updated = await cancelBookingByCustomer(booking.id, user.id);
+      setBooking(updated);
+      setConfirmCancel(false);
+      Haptics.notificationAsync(
+        Haptics.NotificationFeedbackType.Warning
+      ).catch(() => {});
+    } catch (err) {
+      setCancelError(
+        err instanceof Error ? err.message : 'Unable to cancel booking. Please try again.'
+      );
+    } finally {
+      setCancelling(false);
+    }
   };
 
   if (loading) {
@@ -368,16 +357,56 @@ export const BookingDetailScreen: React.FC<Props> = ({ navigation, route }) => {
         </View>
 
         {booking.status === 'Pending' && user?.role === 'customer' && (
-          <GoldButton
-            title="Cancel Booking"
-            variant="danger"
-            onPress={handleCancel}
-            loading={cancelling}
-            icon={
-              <Ionicons name="close-circle-outline" size={18} color={COLORS.danger} />
-            }
-            style={{ marginTop: 4 }}
-          />
+          confirmCancel ? (
+            <View style={styles.confirmBox}>
+              <Text style={styles.confirmTitle}>
+                Cancel booking {booking.bookingCode}?
+              </Text>
+              <Text style={styles.confirmSub}>
+                Your slot will be released immediately.
+              </Text>
+              {cancelError ? (
+                <Text style={styles.cancelErrorText}>{cancelError}</Text>
+              ) : null}
+              <View style={styles.confirmRow}>
+                <Pressable
+                  onPress={() => {
+                    setConfirmCancel(false);
+                    setCancelError(null);
+                  }}
+                  disabled={cancelling}
+                  style={styles.keepBtn}
+                >
+                  <Text style={styles.keepBtnText}>Keep Booking</Text>
+                </Pressable>
+                <Pressable
+                  onPress={handleCancelConfirm}
+                  disabled={cancelling}
+                  style={styles.yesCancelBtn}
+                >
+                  {cancelling ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.yesCancelBtnText}>Yes, Cancel</Text>
+                  )}
+                </Pressable>
+              </View>
+            </View>
+          ) : (
+            <GoldButton
+              title="Cancel Booking"
+              variant="danger"
+              onPress={() => {
+                setCancelError(null);
+                setConfirmCancel(true);
+              }}
+              loading={cancelling}
+              icon={
+                <Ionicons name="close-circle-outline" size={18} color={COLORS.danger} />
+              }
+              style={{ marginTop: 4 }}
+            />
+          )
         )}
       </ScrollView>
     </SafeAreaView>
@@ -616,5 +645,64 @@ const styles = StyleSheet.create({
     color: COLORS.goldLight,
     fontSize: 20,
     fontWeight: '800',
+  },
+  confirmBox: {
+    backgroundColor: '#1E1112',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 90, 95, 0.45)',
+    borderRadius: RADIUS.lg,
+    padding: 16,
+    marginTop: 6,
+  },
+  confirmTitle: {
+    color: COLORS.text,
+    fontSize: 15,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  confirmSub: {
+    color: COLORS.textSecondary,
+    fontSize: 12.5,
+    textAlign: 'center',
+    marginTop: 4,
+  },
+  cancelErrorText: {
+    color: COLORS.danger,
+    fontSize: 12,
+    textAlign: 'center',
+    marginTop: 8,
+  },
+  confirmRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 14,
+  },
+  keepBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: COLORS.goldBorder,
+    backgroundColor: COLORS.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  keepBtnText: {
+    color: COLORS.goldLight,
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  yesCancelBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: RADIUS.md,
+    backgroundColor: '#C6383D',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  yesCancelBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13.5,
+    fontWeight: '700',
   },
 });
