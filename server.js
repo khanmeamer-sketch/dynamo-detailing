@@ -57,6 +57,66 @@ const https = require('https');
 
 const OWNER_WHATSAPP = '919581779830';
 const CALLMEBOT_API_KEY = process.env.CALLMEBOT_API_KEY || '';
+const NTFY_TOPIC = process.env.NTFY_TOPIC || 'dynamo-detailing-orders-9581779830-k8x2';
+
+function sendNtfyAlert(text) {
+  return new Promise((resolve) => {
+    if (!NTFY_TOPIC) {
+      resolve({ sent: false, configured: false });
+      return;
+    }
+
+    const idMatch = text.match(/Booking ID:\s*\*?([A-Z0-9-]+)\*?/i);
+    const title = idMatch
+      ? `New Booking: ${idMatch[1]}`
+      : 'New Booking - DYNAMO DETAILING';
+
+    const mobileMatch = text.match(/Mobile:\*?\s*\+?91\s*(\d{10})/i);
+    const mapMatch = text.match(/https:\/\/maps\.google\.com\/\?q=[^\s]+/i);
+
+    const actions = [
+      'view, Open Admin, https://dynamo-detailing.cloud.run/?portal=admin',
+    ];
+    if (mobileMatch) {
+      actions.push(
+        `view, WhatsApp Customer, https://wa.me/91${mobileMatch[1]}`
+      );
+    }
+    if (mapMatch) {
+      actions.push(`view, Open Map, ${mapMatch[0]}`);
+    }
+
+    const bodyBuf = Buffer.from(text.replace(/\*/g, ''), 'utf8');
+    const req = https.request(
+      {
+        hostname: 'ntfy.sh',
+        path: `/${encodeURIComponent(NTFY_TOPIC)}`,
+        method: 'POST',
+        timeout: 10000,
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Content-Length': bodyBuf.length,
+          Title: title,
+          Priority: 'high',
+          Tags: 'car,bell',
+          Click: 'https://dynamo-detailing.cloud.run/?portal=admin',
+          Actions: actions.join('; '),
+        },
+      },
+      (resp) => {
+        resp.resume();
+        resolve({ sent: resp.statusCode >= 200 && resp.statusCode < 300, configured: true });
+      }
+    );
+    req.on('error', () => resolve({ sent: false, configured: true }));
+    req.on('timeout', () => {
+      req.destroy();
+      resolve({ sent: false, configured: true });
+    });
+    req.write(bodyBuf);
+    req.end();
+  });
+}
 
 function sendCallMeBotWhatsApp(text) {
   return new Promise((resolve) => {
@@ -103,9 +163,18 @@ const server = http.createServer((req, res) => {
           res.end(JSON.stringify({ sent: false, error: 'Missing message' }));
           return;
         }
-        const result = await sendCallMeBotWhatsApp(msg);
+        const [ntfyRes, waRes] = await Promise.all([
+          sendNtfyAlert(msg),
+          sendCallMeBotWhatsApp(msg),
+        ]);
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify(result));
+        res.end(
+          JSON.stringify({
+            sent: Boolean(ntfyRes.sent || waRes.sent),
+            ntfy: ntfyRes,
+            whatsapp: waRes,
+          })
+        );
       } catch {
         res.writeHead(400, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ sent: false, error: 'Invalid JSON' }));
