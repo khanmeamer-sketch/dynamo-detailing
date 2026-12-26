@@ -41,13 +41,17 @@ export const AdminLoginScreen: React.FC<Props> = ({ navigation }) => {
     <LinearGradient colors={GRADIENTS.adminHero} style={styles.flex}>
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable
-            onPress={() => navigation.goBack()}
-            style={styles.backBtn}
-            hitSlop={10}
-          >
-            <Ionicons name="arrow-back" size={22} color={COLORS.text} />
-          </Pressable>
+          {navigation.canGoBack() ? (
+            <Pressable
+              onPress={() => navigation.goBack()}
+              style={styles.backBtn}
+              hitSlop={10}
+            >
+              <Ionicons name="arrow-back" size={22} color={COLORS.text} />
+            </Pressable>
+          ) : (
+            <View style={{ width: 38 }} />
+          )}
           <View style={styles.badge}>
             <MaterialCommunityIcons name="shield-lock" size={14} color={COLORS.gold} />
             <Text style={styles.badgeText}>RESTRICTED ACCESS</Text>

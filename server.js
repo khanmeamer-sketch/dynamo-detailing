@@ -175,7 +175,11 @@ const server = http.createServer((req, res) => {
         'Cache-Control': cacheControl,
       };
       if (ext === '.apk') {
-        headers['Content-Disposition'] = 'attachment; filename="DYNAMO-DETAILING.apk"';
+        const downloadName =
+          path.basename(filePath) === 'dynamo-admin.apk'
+            ? 'DYNAMO-ADMIN.apk'
+            : 'DYNAMO-DETAILING.apk';
+        headers['Content-Disposition'] = `attachment; filename="${downloadName}"`;
       }
       if (ext === '.ttf' || ext === '.woff' || ext === '.woff2' || ext === '.otf') {
         headers['Access-Control-Allow-Origin'] = '*';

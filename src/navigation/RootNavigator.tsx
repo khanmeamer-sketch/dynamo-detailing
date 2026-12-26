@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { DarkTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -206,12 +206,41 @@ const AdminNavigator: React.FC = () => (
   </View>
 );
 
+function isAdminPortalRequested(): boolean {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return false;
+  try {
+    return new URLSearchParams(window.location.search).get('portal') === 'admin';
+  } catch {
+    return false;
+  }
+}
+
+const AdminAuthStack = createNativeStackNavigator<CustomerStackParamList>();
+
+const AdminAuthNavigator: React.FC = () => (
+  <AdminAuthStack.Navigator
+    screenOptions={{
+      headerShown: false,
+      contentStyle: { backgroundColor: COLORS.bg },
+    }}
+  >
+    <AdminAuthStack.Screen name="AdminLogin" component={AdminLoginScreen} />
+  </AdminAuthStack.Navigator>
+);
+
 export const RootNavigator: React.FC = () => {
   const { user } = useAuth();
+  const adminPortal = isAdminPortalRequested();
 
   return (
     <NavigationContainer theme={DynamoNavTheme}>
-      {user?.role === 'admin' ? <AdminNavigator /> : <CustomerNavigator />}
+      {user?.role === 'admin' ? (
+        <AdminNavigator />
+      ) : adminPortal ? (
+        <AdminAuthNavigator />
+      ) : (
+        <CustomerNavigator />
+      )}
     </NavigationContainer>
   );
 };
