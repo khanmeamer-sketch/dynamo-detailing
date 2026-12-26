@@ -53,8 +53,67 @@ function getPreloadFontLinks() {
 
 const FONT_PRELOAD_HTML = getPreloadFontLinks();
 
+const https = require('https');
+
+const OWNER_WHATSAPP = '919581779830';
+const CALLMEBOT_API_KEY = process.env.CALLMEBOT_API_KEY || '';
+
+function sendCallMeBotWhatsApp(text) {
+  return new Promise((resolve) => {
+    if (!CALLMEBOT_API_KEY) {
+      resolve({ sent: false, configured: false });
+      return;
+    }
+    const url =
+      'https://api.callmebot.com/whatsapp.php' +
+      `?phone=${encodeURIComponent(OWNER_WHATSAPP)}` +
+      `&text=${encodeURIComponent(text)}` +
+      `&apikey=${encodeURIComponent(CALLMEBOT_API_KEY)}`;
+    const req = https.get(url, { timeout: 10000 }, (resp) => {
+      let body = '';
+      resp.on('data', (chunk) => {
+        body += chunk;
+      });
+      resp.on('end', () => {
+        resolve({ sent: resp.statusCode >= 200 && resp.statusCode < 300, configured: true });
+      });
+    });
+    req.on('error', () => resolve({ sent: false, configured: true }));
+    req.on('timeout', () => {
+      req.destroy();
+      resolve({ sent: false, configured: true });
+    });
+  });
+}
+
 const server = http.createServer((req, res) => {
   const reqUrl = (req.url || '/').split('?')[0];
+
+  if (reqUrl === '/api/notify-owner' && req.method === 'POST') {
+    let raw = '';
+    req.on('data', (chunk) => {
+      if (raw.length < 16000) raw += chunk;
+    });
+    req.on('end', async () => {
+      try {
+        const parsed = JSON.parse(raw || '{}');
+        const msg = typeof parsed.message === 'string' ? parsed.message.trim().slice(0, 2000) : '';
+        if (!msg) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ sent: false, error: 'Missing message' }));
+          return;
+        }
+        const result = await sendCallMeBotWhatsApp(msg);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(result));
+      } catch {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ sent: false, error: 'Invalid JSON' }));
+      }
+    });
+    return;
+  }
+
   let filePath = path.join(DIST_DIR, reqUrl === '/' ? 'index.html' : reqUrl);
 
   // Prevent directory traversal

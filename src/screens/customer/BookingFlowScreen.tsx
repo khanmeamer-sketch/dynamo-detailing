@@ -56,6 +56,13 @@ import {
   buildOwnerBookingMessage,
   openWhatsApp,
 } from '../../utils/whatsapp';
+import {
+  ADVANCE_AMOUNT,
+  OWNER_UPI_ID,
+  PaymentMode,
+  notifyOwnerSilent,
+  openUpiApp,
+} from '../../utils/payment';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<CustomerTabParamList, 'Book'>,
@@ -90,6 +97,9 @@ export const BookingFlowScreen: React.FC<Props> = ({ navigation, route }) => {
   const [errors, setErrors] = useState<Record<string, string | null>>({});
   const [submitting, setSubmitting] = useState(false);
   const [confirmedBooking, setConfirmedBooking] = useState<Booking | null>(null);
+  const [paymentMode, setPaymentMode] = useState<PaymentMode>('advance');
+  const [utrRef, setUtrRef] = useState('');
+  const [paymentError, setPaymentError] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -215,9 +225,27 @@ export const BookingFlowScreen: React.FC<Props> = ({ navigation, route }) => {
       return;
     }
 
-    const finalNotes = pickedLocation
-      ? `${notes.trim() ? `${notes.trim()}\n` : ''}Map: ${pickedLocation.mapsUrl}`
-      : notes;
+    const advanceDueNow = Math.min(ADVANCE_AMOUNT, totalPrice);
+    const balanceDueAfter = Math.max(0, totalPrice - advanceDueNow);
+    const cleanUtr = utrRef.trim();
+
+    if (paymentMode === 'advance' && cleanUtr.length < 6) {
+      setPaymentError(
+        `Please pay ${formatCurrency(advanceDueNow)} via UPI (${OWNER_UPI_ID}) and enter the Transaction / UTR ID, or choose "Pay After Service".`
+      );
+      return;
+    }
+    setPaymentError(null);
+
+    const paymentLine =
+      paymentMode === 'advance'
+        ? `Payment: ${formatCurrency(advanceDueNow)} Advance (UPI ${OWNER_UPI_ID}) | UTR: ${cleanUtr} | Balance Due: ${formatCurrency(balanceDueAfter)}`
+        : `Payment: Pay After Service (${formatCurrency(totalPrice)})`;
+
+    const noteParts = [paymentLine];
+    if (pickedLocation) noteParts.push(`Map: ${pickedLocation.mapsUrl}`);
+    if (notes.trim()) noteParts.push(notes.trim());
+    const finalNotes = noteParts.join('\n').slice(0, 400);
 
     try {
       setSubmitting(true);
@@ -236,8 +264,13 @@ export const BookingFlowScreen: React.FC<Props> = ({ navigation, route }) => {
       await refreshSession();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setConfirmedBooking(saved);
-      // Automatically open WhatsApp with the full pre-filled order message to owner
-      openWhatsApp(OWNER_WHATSAPP_NUMBER, buildOwnerBookingMessage(saved));
+
+      // Try silent server-side WhatsApp alert first (CallMeBot); fall back to wa.me only if not configured yet
+      const ownerMsg = buildOwnerBookingMessage(saved);
+      const sentSilently = await notifyOwnerSilent(ownerMsg);
+      if (!sentSilently) {
+        openWhatsApp(OWNER_WHATSAPP_NUMBER, ownerMsg);
+      }
     } catch (err) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
       Alert.alert(
@@ -258,6 +291,9 @@ export const BookingFlowScreen: React.FC<Props> = ({ navigation, route }) => {
     setVehicleModel('');
     setPickedLocation(null);
     setNotes('');
+    setPaymentMode('advance');
+    setUtrRef('');
+    setPaymentError(null);
     setErrors({});
   };
 
@@ -1025,5 +1061,66 @@ const styles = StyleSheet.create({
     color: COLORS.goldLight,
     fontSize: 20,
     fontWeight: '800',
+  },
+  payOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 12,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    backgroundColor: '#121210',
+  },
+  payOptionActive: {
+    borderColor: COLORS.goldBorderStrong,
+    backgroundColor: '#1F1A0F',
+  },
+  payOptionTitle: {
+    color: COLORS.text,
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  payOptionSub: {
+    color: COLORS.textSecondary,
+    fontSize: 11.5,
+    marginTop: 2,
+  },
+  upiBox: {
+    marginTop: 10,
+    padding: 12,
+    borderRadius: RADIUS.md,
+    backgroundColor: '#14120C',
+    borderWidth: 1,
+    borderColor: 'rgba(212, 175, 55, 0.25)',
+    gap: 10,
+  },
+  upiIdLabel: {
+    color: COLORS.textSecondary,
+    fontSize: 12.5,
+    textAlign: 'center',
+  },
+  upiIdValue: {
+    color: COLORS.goldBright,
+    fontWeight: '800',
+  },
+  upiPayBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    backgroundColor: COLORS.goldLight,
+    paddingVertical: 11,
+    borderRadius: RADIUS.md,
+  },
+  upiPayBtnText: {
+    color: COLORS.textOnGold,
+    fontSize: 13.5,
+    fontWeight: '800',
+  },
+  payErrorText: {
+    color: COLORS.danger,
+    fontSize: 12,
+    lineHeight: 17,
   },
 });
