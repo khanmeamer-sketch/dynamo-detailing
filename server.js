@@ -21,6 +21,7 @@ const MIME_TYPES = {
   '.woff2': 'font/woff2',
   '.otf': 'font/otf',
   '.wasm': 'application/wasm',
+  '.apk': 'application/vnd.android.package-archive',
 };
 
 const FONTS_DIR = path.join(
@@ -79,7 +80,9 @@ const server = http.createServer((req, res) => {
         return;
       }
       const cacheControl =
-        ext === '.html' ? 'no-cache' : 'public, max-age=31536000, immutable';
+        ext === '.html' || ext === '.apk'
+          ? 'no-cache'
+          : 'public, max-age=31536000, immutable';
       let body = data;
       if (ext === '.html' && path.basename(filePath) === 'index.html') {
         const html = data.toString('utf8');
@@ -112,6 +115,9 @@ const server = http.createServer((req, res) => {
         'Content-Type': contentType,
         'Cache-Control': cacheControl,
       };
+      if (ext === '.apk') {
+        headers['Content-Disposition'] = 'attachment; filename="DYNAMO-DETAILING.apk"';
+      }
       if (ext === '.ttf' || ext === '.woff' || ext === '.woff2' || ext === '.otf') {
         headers['Access-Control-Allow-Origin'] = '*';
       }
