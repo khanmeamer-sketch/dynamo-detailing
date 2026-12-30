@@ -75,32 +75,47 @@ function sendNtfyAlert(text) {
     const mapMatch = text.match(/https:\/\/maps\.google\.com\/\?q=[^\s]+/i);
 
     const actions = [
-      'view, Open Admin, https://dynamo-detailing.cloud.run/?portal=admin',
+      {
+        action: 'view',
+        label: 'Open Admin',
+        url: 'https://dynamo-detailing.cloud.run/?portal=admin',
+      },
     ];
     if (mobileMatch) {
-      actions.push(
-        `view, WhatsApp Customer, https://wa.me/91${mobileMatch[1]}`
-      );
+      actions.push({
+        action: 'view',
+        label: 'WhatsApp Customer',
+        url: `https://wa.me/91${mobileMatch[1]}`,
+      });
     }
     if (mapMatch) {
-      actions.push(`view, Open Map, ${mapMatch[0]}`);
+      actions.push({
+        action: 'view',
+        label: 'Open Map',
+        url: mapMatch[0],
+      });
     }
 
-    const bodyBuf = Buffer.from(text.replace(/\*/g, ''), 'utf8');
+    const payload = JSON.stringify({
+      topic: NTFY_TOPIC,
+      title,
+      message: text.replace(/\*/g, ''),
+      priority: 4,
+      tags: ['car', 'bell'],
+      click: 'https://dynamo-detailing.cloud.run/?portal=admin',
+      actions,
+    });
+    const bodyBuf = Buffer.from(payload, 'utf8');
+
     const req = https.request(
       {
         hostname: 'ntfy.sh',
-        path: `/${encodeURIComponent(NTFY_TOPIC)}`,
+        path: '/',
         method: 'POST',
         timeout: 10000,
         headers: {
-          'Content-Type': 'text/plain; charset=utf-8',
+          'Content-Type': 'application/json; charset=utf-8',
           'Content-Length': bodyBuf.length,
-          Title: title,
-          Priority: 'high',
-          Tags: 'car,bell',
-          Click: 'https://dynamo-detailing.cloud.run/?portal=admin',
-          Actions: actions.join('; '),
         },
       },
       (resp) => {
