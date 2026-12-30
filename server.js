@@ -58,6 +58,48 @@ const https = require('https');
 const OWNER_WHATSAPP = '919581779830';
 const CALLMEBOT_API_KEY = process.env.CALLMEBOT_API_KEY || '';
 const NTFY_TOPIC = process.env.NTFY_TOPIC || 'dynamo-detailing-orders-9581779830-k8x2';
+const META_WA_TOKEN = process.env.META_WA_TOKEN || '';
+const META_WA_PHONE_ID = process.env.META_WA_PHONE_ID || '';
+
+function sendMetaWhatsApp(text) {
+  return new Promise((resolve) => {
+    if (!META_WA_TOKEN || !META_WA_PHONE_ID) {
+      resolve({ sent: false, configured: false });
+      return;
+    }
+    const payload = JSON.stringify({
+      messaging_product: 'whatsapp',
+      to: OWNER_WHATSAPP,
+      type: 'text',
+      text: { body: text.slice(0, 4000) },
+    });
+    const bodyBuf = Buffer.from(payload, 'utf8');
+    const req = https.request(
+      {
+        hostname: 'graph.facebook.com',
+        path: `/v21.0/${encodeURIComponent(META_WA_PHONE_ID)}/messages`,
+        method: 'POST',
+        timeout: 10000,
+        headers: {
+          Authorization: `Bearer ${META_WA_TOKEN}`,
+          'Content-Type': 'application/json',
+          'Content-Length': bodyBuf.length,
+        },
+      },
+      (resp) => {
+        resp.resume();
+        resolve({ sent: resp.statusCode >= 200 && resp.statusCode < 300, configured: true });
+      }
+    );
+    req.on('error', () => resolve({ sent: false, configured: true }));
+    req.on('timeout', () => {
+      req.destroy();
+      resolve({ sent: false, configured: true });
+    });
+    req.write(bodyBuf);
+    req.end();
+  });
+}
 
 function sendNtfyAlert(text) {
   return new Promise((resolve) => {
@@ -178,16 +220,18 @@ const server = http.createServer((req, res) => {
           res.end(JSON.stringify({ sent: false, error: 'Missing message' }));
           return;
         }
-        const [ntfyRes, waRes] = await Promise.all([
+        const [ntfyRes, waRes, metaWaRes] = await Promise.all([
           sendNtfyAlert(msg),
           sendCallMeBotWhatsApp(msg),
+          sendMetaWhatsApp(msg),
         ]);
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(
           JSON.stringify({
-            sent: Boolean(ntfyRes.sent || waRes.sent),
+            sent: Boolean(ntfyRes.sent || waRes.sent || metaWaRes.sent),
             ntfy: ntfyRes,
             whatsapp: waRes,
+            metaWhatsapp: metaWaRes,
           })
         );
       } catch {
